@@ -74,7 +74,7 @@ const Admin = () => {
     username: '',
     password: '',
     fromEmail: '',
-    fromName: 'DockScope Alerts',
+    fromName: 'DockSkope Alerts',
     useTLS: true,
     useSSL: false,
   });
@@ -116,7 +116,7 @@ const Admin = () => {
         username: settings.username || '',
         password: settings.password || '',
         fromEmail: settings.from_email || '',
-        fromName: settings.from_name || 'DockScope Alerts',
+        fromName: settings.from_name || 'DockSkope Alerts',
         useTLS: settings.use_tls !== false,
         useSSL: settings.use_ssl || false,
       });
@@ -590,7 +590,7 @@ const Admin = () => {
           onClick={fetchSystemStats}
           disabled={loading.stats}
           className="btn-secondary flex items-center text-sm"
-      >
+        >
           <RefreshCw
             className={`h-4 w-4 mr-2 ${loading.stats ? 'animate-spin' : ''}`}
           />
@@ -613,7 +613,7 @@ const Admin = () => {
               onClick={fetchSystemHealth}
               disabled={loading.health}
               className="btn-secondary flex items-center text-sm"
-          >
+            >
               <RefreshCw
                 className={`h-4 w-4 mr-2 ${
                   loading.health ? 'animate-spin' : ''
@@ -630,7 +630,7 @@ const Admin = () => {
               <div
                 key={component}
                 className="flex items-center p-3 border rounded-lg"
-            >
+              >
                 <div className="flex items-center">
                   {getHealthIcon(health.status)}
                   <div className="ml-3">
@@ -644,7 +644,7 @@ const Admin = () => {
                   className={`ml-auto inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getHealthStatusColor(
                     health.status
                   )}`}
-              >
+                >
                   {health.status}
                 </span>
               </div>
@@ -676,7 +676,7 @@ const Admin = () => {
               onClick={handleCreateBackup}
               disabled={loading.backup}
               className="btn-secondary"
-          >
+            >
               {loading.backup ? (
                 <RefreshCw className="h-4 w-4 animate-spin" />
               ) : (
@@ -702,14 +702,14 @@ const Admin = () => {
                 onClick={() => handleExportLogs('json')}
                 disabled={loading.export}
                 className="btn-secondary text-xs"
-            >
+              >
                 JSON
               </button>
               <button
                 onClick={() => handleExportLogs('txt')}
                 disabled={loading.export}
                 className="btn-secondary text-xs"
-            >
+              >
                 TXT
               </button>
             </div>
@@ -733,7 +733,7 @@ const Admin = () => {
               onClick={fetchSystemHealth}
               disabled={loading.health}
               className="btn-secondary"
-          >
+            >
               {loading.health ? (
                 <RefreshCw className="h-4 w-4 animate-spin" />
               ) : (
@@ -748,7 +748,7 @@ const Admin = () => {
                 className={`font-medium ${getHealthStatusColor(
                   systemHealth.overallHealth
                 )}`}
-            >
+              >
                 {systemHealth.overallHealth}
               </span>
             </p>
@@ -815,7 +815,7 @@ const Admin = () => {
                   handleSecuritySettingChange('passwordPolicy', e.target.value)
                 }
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-            >
+              >
                 <option value="basic">Basic (8+ characters)</option>
                 <option value="strong">
                   Strong (12+ chars, mixed case, numbers)
@@ -900,7 +900,7 @@ const Admin = () => {
           <button
             onClick={saveSecuritySettings}
             className="btn-primary flex items-center"
-        >
+          >
             <Save className="h-4 w-4 mr-2" />
             Save Security Settings
           </button>
@@ -971,7 +971,7 @@ const Admin = () => {
               <button
                 onClick={() => setSmtpConfigured(false)}
                 className="btn-secondary"
-            >
+              >
                 <Settings className="h-4 w-4 mr-2" />
                 Edit Configuration
               </button>
@@ -979,7 +979,7 @@ const Admin = () => {
                 onClick={testSmtpConnection}
                 disabled={loading.smtpTest}
                 className="btn-primary"
-            >
+              >
                 {loading.smtpTest ? (
                   <RefreshCw className="h-4 w-4 animate-spin mr-2" />
                 ) : (
@@ -1115,7 +1115,7 @@ const Admin = () => {
                         onChange={(e) =>
                           handleSmtpSettingChange('fromName', e.target.value)
                         }
-                        placeholder="DockScope Alerts"
+                        placeholder="DockSkope Alerts"
                         className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                       />
                     </div>
@@ -1203,7 +1203,7 @@ const Admin = () => {
                       onClick={testSmtpConnection}
                       disabled={loading.smtpTest}
                       className="btn-secondary"
-                  >
+                    >
                       {loading.smtpTest ? (
                         <RefreshCw className="h-4 w-4 animate-spin mr-2" />
                       ) : (
@@ -1215,7 +1215,7 @@ const Admin = () => {
                       onClick={saveSmtpSettings}
                       disabled={loading.smtp}
                       className="btn-primary"
-                  >
+                    >
                       {loading.smtp ? (
                         <RefreshCw className="h-4 w-4 animate-spin mr-2" />
                       ) : (
@@ -1239,7 +1239,7 @@ const Admin = () => {
             onClick={fetchAccessLogs}
             disabled={loading.accessLogs}
             className="btn-secondary flex items-center text-sm disabled:opacity-50"
-        >
+          >
             <RefreshCw
               className={`h-4 w-4 mr-2 ${
                 loading.accessLogs ? 'animate-spin' : ''
@@ -1286,7 +1286,7 @@ const Admin = () => {
                   <tr
                     key={log.id}
                     className="hover:bg-gray-50"
-                >
+                  >
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {log.user}
                     </td>
@@ -1303,7 +1303,7 @@ const Admin = () => {
                           className={`ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(
                             log.status
                           )}`}
-                      >
+                        >
                           {log.status}
                         </span>
                       </div>

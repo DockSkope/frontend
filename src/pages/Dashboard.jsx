@@ -41,6 +41,9 @@ const Dashboard = () => {
   useEffect(() => {
     fetchContainers();
     fetchHosts();
+    // Trigger immediate system status check when dashboard loads
+    window.dispatchEvent(new CustomEvent('checkSystemStatus'));
+
     const interval = setInterval(() => {
       // Avoid setting loading to true during background refresh
       fetchContainers();
@@ -51,8 +54,8 @@ const Dashboard = () => {
 
   const fetchContainers = async () => {
     try {
-      // Only show loading spinner on first load
-      if (loading === true && containers.length === 0) {
+      // Show loading spinner when manually refreshing or on first load
+      if (containers.length === 0 || !loading) {
         setLoading(true);
       }
       const response = await containerAPI.getContainers();
@@ -90,11 +93,17 @@ const Dashboard = () => {
         totalMemory,
         hosts,
       });
+      setError(null); // Clear any previous errors
     } catch (error) {
       console.error('Error fetching containers:', error);
-      setError('Failed to load containers');
+      // Don't set error immediately, let the UI show with cached data
+      if (containers.length === 0) {
+        setError(
+          'Unable to connect to DockSkope master server. Please check if the server is running.'
+        );
+      }
     } finally {
-      if (containers.length === 0) setLoading(false);
+      setLoading(false);
     }
   };
 
@@ -127,18 +136,36 @@ const Dashboard = () => {
       : 'neutral';
   };
 
-  if (error) {
-    return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-          {error}
-        </div>
-      </div>
-    );
-  }
+  // Don't return early on error, show error banner instead
 
   return (
     <div className="container mx-auto px-4 py-4 sm:py-8">
+      {/* Error Banner */}
+      {error && (
+        <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">
+          <div className="flex items-center">
+            <AlertCircle className="h-5 w-5 text-red-400 mr-3" />
+            <div className="flex-1">
+              <h3 className="text-sm font-medium text-red-800">
+                Connection Error
+              </h3>
+              <p className="text-sm text-red-700 mt-1">{error}</p>
+            </div>
+            <button
+              onClick={() => {
+                setError(null);
+                fetchContainers();
+                // Also trigger a system status check
+                window.dispatchEvent(new CustomEvent('checkSystemStatus'));
+              }}
+              className="ml-4 text-sm text-red-600 hover:text-red-800 font-medium"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="mb-6 sm:mb-8">
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
           Dashboard
@@ -154,26 +181,34 @@ const Dashboard = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-4 sm:gap-6 mb-6 sm:mb-8">
         <MetricCard
           title="Total Containers"
-          value={stats.total}
+          value={error ? '--' : stats.total}
           icon={Server}
           color="blue"
         />
         <MetricCard
           title="Running Containers"
-          value={stats.running}
+          value={error ? '--' : stats.running}
           icon={Play}
           color="green"
         />
         <MetricCard
           title="CPU Usage"
-          value={`${stats.totalCpu.toFixed(2)}%`}
+          value={error ? '--' : `${stats.totalCpu.toFixed(2)}%`}
           icon={Cpu}
           color="orange"
           change={
-            getCpuTrend() === 'up' ? '+' : getCpuTrend() === 'down' ? '-' : ''
+            error
+              ? ''
+              : getCpuTrend() === 'up'
+              ? '+'
+              : getCpuTrend() === 'down'
+              ? '-'
+              : ''
           }
           changeType={
-            getCpuTrend() === 'up'
+            error
+              ? 'neutral'
+              : getCpuTrend() === 'up'
               ? 'positive'
               : getCpuTrend() === 'down'
               ? 'negative'
@@ -182,18 +217,22 @@ const Dashboard = () => {
         />
         <MetricCard
           title="Memory Usage"
-          value={`${stats.totalMemory.toFixed(1)} MB`}
+          value={error ? '--' : `${stats.totalMemory.toFixed(1)} MB`}
           icon={HardDrive}
           color="purple"
           change={
-            getMemoryTrend() === 'up'
+            error
+              ? ''
+              : getMemoryTrend() === 'up'
               ? '+'
               : getMemoryTrend() === 'down'
               ? '-'
               : ''
           }
           changeType={
-            getMemoryTrend() === 'up'
+            error
+              ? 'neutral'
+              : getMemoryTrend() === 'up'
               ? 'positive'
               : getMemoryTrend() === 'down'
               ? 'negative'
@@ -202,11 +241,13 @@ const Dashboard = () => {
         />
         <MetricCard
           title="Active Hosts"
-          value={stats.hosts}
+          value={error ? '--' : stats.hosts}
           icon={Database}
           color="indigo"
           subtitle={
-            hosts.length > 0
+            error
+              ? 'Server offline'
+              : hosts.length > 0
               ? `${hosts.filter((h) => h.status === 'online').length} online`
               : ''
           }
@@ -238,7 +279,7 @@ const Dashboard = () => {
               onClick={fetchContainers}
               disabled={loading}
               className="flex items-center px-3 py-2 text-sm text-gray-600 hover:text-gray-800 disabled:opacity-50 rounded-md hover:bg-gray-100"
-          >
+            >
               <RefreshCw
                 className={`w-4 h-4 mr-1 ${loading ? 'animate-spin' : ''}`}
               />
@@ -247,27 +288,37 @@ const Dashboard = () => {
           </div>
         </div>
         <div className="overflow-x-auto">
-          {containers.length === 0 && !loading ? (
+          {loading ? (
+            <div className="py-12">
+              <div className="flex items-center justify-center space-x-2">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                <span className="text-gray-600">Loading containers...</span>
+              </div>
+            </div>
+          ) : containers.length === 0 ? (
             <div className="text-center py-12">
               <div className="mx-auto h-20 w-20 text-gray-300 mb-4">
                 <Server className="h-20 w-20" />
               </div>
               <h3 className="text-lg font-medium text-gray-900 mb-2">
-                Welcome to DockScope!
+                {error ? 'Server Connection Issue' : 'Welcome to DockSkope!'}
               </h3>
               <p className="text-gray-600 mb-4 max-w-md mx-auto">
-                No containers are currently running. Start some containers to
-                begin monitoring your Docker environment.
+                {error
+                  ? 'Unable to connect to the DockSkope master server. Please check if the server is running and try again.'
+                  : 'No containers are currently running. Start some containers to begin monitoring your Docker environment.'}
               </p>
-              <div className="space-y-2 text-sm text-gray-500">
-                <p>
-                  💡 Try running:{' '}
-                  <code className="bg-gray-100 px-2 py-1 rounded">
-                    docker run nginx
-                  </code>
-                </p>
-                <p>Or check if Docker is running on your system</p>
-              </div>
+              {!error && (
+                <div className="space-y-2 text-sm text-gray-500">
+                  <p>
+                    💡 Try running:{' '}
+                    <code className="bg-gray-100 px-2 py-1 rounded">
+                      docker run nginx
+                    </code>
+                  </p>
+                  <p>Or check if Docker is running on your system</p>
+                </div>
+              )}
             </div>
           ) : (
             <ContainerList

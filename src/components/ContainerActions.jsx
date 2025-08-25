@@ -162,7 +162,7 @@ const ContainerActions = ({ container, onAction }) => {
 
             {/* Dropdown Menu with all actions */}
             {showMenu && (
-              <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-md shadow-lg border border-gray-200 z-50 transform origin-top-right">
+              <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-md shadow-lg border border-gray-200 z-50 transform origin-top-right dropdown-menu">
                 <div className="py-1">
                   {/* Container Control Actions */}
                   {container.status === 'running' ? (

@@ -17,7 +17,7 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     // Load user from localStorage on app start
-    const savedUser = localStorage.getItem('dockscope-user');
+    const savedUser = localStorage.getItem('dockskope-user');
     if (savedUser) {
       setCurrentUser(JSON.parse(savedUser));
     }
@@ -27,7 +27,7 @@ export const AuthProvider = ({ children }) => {
 
   const login = (userData) => {
     setCurrentUser(userData);
-    localStorage.setItem('dockscope-user', JSON.stringify(userData));
+    localStorage.setItem('dockskope-user', JSON.stringify(userData));
 
     // Log the login event
     logAccessEvent('Login', '/auth/login', 'success');
@@ -58,7 +58,7 @@ export const AuthProvider = ({ children }) => {
       logAccessEvent('Logout', '/auth/logout', 'success');
     }
     setCurrentUser(null);
-    localStorage.removeItem('dockscope-user');
+    localStorage.removeItem('dockskope-user');
   };
 
   const logAccessEvent = async (action, resource, status = 'success') => {

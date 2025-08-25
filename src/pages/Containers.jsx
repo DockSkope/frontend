@@ -129,14 +129,14 @@ const Containers = () => {
           <button
             onClick={handleExport}
             className="btn-secondary flex items-center"
-        >
+          >
             <Download className="h-4 w-4 mr-2" />
             Export
           </button>
           <button
             onClick={fetchContainers}
             className="btn-primary flex items-center"
-        >
+          >
             <RefreshCw className="h-4 w-4 mr-2" />
             Refresh
           </button>
@@ -144,12 +144,12 @@ const Containers = () => {
       </div>
 
       {/* Filters */}
-      <div className="card">
+      <div className="card relative">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-medium text-gray-900">Filters</h3>
           <Filter className="h-5 w-5 text-gray-400" />
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 relative">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Search
@@ -173,8 +173,8 @@ const Containers = () => {
             <select
               value={filters.status}
               onChange={(e) => handleFilterChange('status', e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-          >
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 relative z-10"
+            >
               <option value="">All Status</option>
               <option value="running">Running</option>
               <option value="stopped">Stopped</option>
@@ -189,14 +189,14 @@ const Containers = () => {
             <select
               value={filters.host}
               onChange={(e) => handleFilterChange('host', e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-          >
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 relative z-10"
+            >
               <option value="">All Hosts</option>
               {uniqueHosts.map((host) => (
                 <option
                   key={host}
                   value={host}
-              >
+                >
                   {host}
                 </option>
               ))}
@@ -210,8 +210,8 @@ const Containers = () => {
             <select
               value={filters.sortBy}
               onChange={(e) => handleFilterChange('sortBy', e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-          >
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 relative z-10"
+            >
               <option value="name">Name</option>
               <option value="cpu">CPU Usage</option>
               <option value="memory">Memory Usage</option>

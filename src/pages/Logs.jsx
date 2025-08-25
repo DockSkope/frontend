@@ -410,7 +410,7 @@ const Logs = () => {
                 <button
                   onClick={() => handleContainerChange(null)}
                   className="text-xs text-red-600 hover:text-red-800 underline"
-              >
+                >
                   Clear
                 </button>
               </div>
@@ -446,7 +446,7 @@ const Logs = () => {
                       ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200'
                       : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
                   }`}
-              >
+                >
                   <div className="flex items-center justify-between">
                     <div className="flex-1">
                       <h4 className="font-medium text-gray-900">
@@ -481,8 +481,8 @@ const Logs = () => {
         {selectedContainer && (
           <>
             {/* Filters */}
-            <div className="mb-6 grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div>
+            <div className="mb-6 grid grid-cols-1 md:grid-cols-4 gap-4 relative">
+              <div className="relative">
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Search
                 </label>
@@ -496,7 +496,7 @@ const Logs = () => {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
-              <div>
+              <div className="relative">
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Lines
                 </label>
@@ -517,7 +517,7 @@ const Logs = () => {
                   💡 Increase this number to see more logs (max 10,000)
                 </p>
               </div>
-              <div>
+              <div className="relative">
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Since
                 </label>
@@ -527,7 +527,7 @@ const Logs = () => {
                   onChange={(e) =>
                     setFilters({ ...filters, since: e.target.value })
                   }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 relative z-10"
                 />
               </div>
               <div className="flex items-end">
@@ -535,7 +535,7 @@ const Logs = () => {
                   onClick={handleRefresh}
                   disabled={loading}
                   className="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
+                >
                   {loading ? 'Loading...' : 'Refresh'}
                 </button>
               </div>
@@ -547,7 +547,7 @@ const Logs = () => {
                 isAutoScrolling ? 'ring-2 ring-blue-500 ring-opacity-50' : ''
               }`}
               ref={logsSectionRef}
-          >
+            >
               {/* Logs Header */}
               <div className="bg-gray-50 px-6 py-4 border-b border-gray-200 flex items-center justify-between">
                 <div className="flex items-center space-x-4">
@@ -567,20 +567,20 @@ const Logs = () => {
                         ? 'bg-blue-100 text-blue-700'
                         : 'bg-gray-100 text-gray-700'
                     }`}
-                >
+                  >
                     Auto-scroll {autoScroll ? 'ON' : 'OFF'}
                   </button>
                   <button
                     onClick={handleClearLogs}
                     className="px-3 py-1 text-sm bg-red-100 text-red-700 rounded-md hover:bg-red-200"
-                >
+                  >
                     Clear
                   </button>
                   {hasMoreLogs && !isStreaming && (
                     <button
                       onClick={handleLoadMore}
                       className="px-3 py-1 text-sm bg-purple-100 text-purple-700 rounded-md hover:bg-purple-200"
-                  >
+                    >
                       Load More
                     </button>
                   )}
@@ -594,7 +594,7 @@ const Logs = () => {
                     } ${
                       !selectedContainer ? 'opacity-50 cursor-not-allowed' : ''
                     }`}
-                >
+                  >
                     {isStreaming ? 'Stop' : 'Start'} Streaming
                   </button>
                 </div>
@@ -640,7 +640,7 @@ const Logs = () => {
                     <div
                       key={index}
                       className="whitespace-pre-wrap break-all"
-                  >
+                    >
                       {log}
                     </div>
                   ))}

@@ -33,6 +33,94 @@ body {
   @apply antialiased text-gray-900 bg-gray-50;
 }
 
+/* Fix for dropdown positioning issues */
+select {
+  position: relative;
+  z-index: 1;
+  /* Ensure proper rendering */
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+/* Fix for datetime-local inputs */
+input[type='datetime-local'] {
+  position: relative;
+  z-index: 10;
+}
+
+/* Fix for date inputs */
+input[type='date'] {
+  position: relative;
+  z-index: 10;
+}
+
+/* Fix for time inputs */
+input[type='time'] {
+  position: relative;
+  z-index: 10;
+}
+
+/* Additional fixes for browser datetime pickers */
+input[type='datetime-local']::-webkit-calendar-picker-indicator,
+input[type='date']::-webkit-calendar-picker-indicator,
+input[type='time']::-webkit-calendar-picker-indicator {
+  position: relative;
+  z-index: 11;
+}
+
+/* Ensure datetime picker dropdowns don't interfere */
+input[type='datetime-local']:focus,
+input[type='date']:focus,
+input[type='time']:focus {
+  z-index: 20;
+}
+
+/* Ensure proper stacking context for dropdowns */
+.relative {
+  position: relative;
+}
+
+/* Fix for dropdown menus positioning */
+.dropdown-menu {
+  position: absolute;
+  z-index: 9999;
+  transform: translateZ(0);
+  /* Ensure proper positioning */
+  left: auto;
+  right: auto;
+}
+
+/* Ensure select elements render properly */
+select option {
+  position: static;
+  /* Fix for option positioning */
+  display: block;
+}
+
+/* Additional fixes for select dropdowns */
+select:focus {
+  outline: none;
+  z-index: 10;
+}
+
+/* Fix for any overflow issues that might affect dropdowns */
+.overflow-visible {
+  overflow: visible !important;
+}
+
+/* Ensure proper stacking context for the main layout */
+.min-h-screen {
+  position: relative;
+  z-index: 1;
+}
+
+/* Fix for any table overflow issues */
+.overflow-x-auto {
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
 /* Button styles */
 @layer components {
   .btn-primary {

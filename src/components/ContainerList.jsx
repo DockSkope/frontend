@@ -51,8 +51,71 @@ const ContainerList = ({ containers, loading }) => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-32">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+      <div className="relative">
+        <div className="overflow-x-auto overflow-y-visible relative">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-3 sm:px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Container
+                </th>
+                <th className="px-3 sm:px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Host
+                </th>
+                <th className="px-3 sm:px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Status
+                </th>
+                <th className="px-3 sm:px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  CPU
+                </th>
+                <th className="px-3 sm:px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Memory
+                </th>
+                <th className="px-3 sm:px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {[...Array(5)].map((_, index) => (
+                <tr
+                  key={index}
+                  className="animate-pulse"
+                >
+                  <td className="px-3 sm:px-4 py-3 whitespace-nowrap">
+                    <div className="flex items-center">
+                      <div className="flex-shrink-0 h-8 w-8 bg-gray-200 rounded"></div>
+                      <div className="ml-3 min-w-0">
+                        <div className="h-4 bg-gray-200 rounded w-24 sm:w-32"></div>
+                        <div className="h-3 bg-gray-200 rounded w-20 sm:w-28 mt-1"></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-3 sm:px-4 py-3 whitespace-nowrap">
+                    <div className="flex items-center">
+                      <div className="flex-shrink-0 h-6 w-6 bg-gray-200 rounded"></div>
+                      <div className="ml-2 min-w-0">
+                        <div className="h-4 bg-gray-200 rounded w-16 sm:w-24"></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-3 sm:px-4 py-3 whitespace-nowrap">
+                    <div className="h-6 bg-gray-200 rounded w-16"></div>
+                  </td>
+                  <td className="px-3 sm:px-4 py-3 whitespace-nowrap">
+                    <div className="h-4 bg-gray-200 rounded w-12"></div>
+                  </td>
+                  <td className="px-3 sm:px-4 py-3 whitespace-nowrap">
+                    <div className="h-4 bg-gray-200 rounded w-16"></div>
+                  </td>
+                  <td className="px-3 sm:px-4 py-3 whitespace-nowrap">
+                    <div className="h-8 bg-gray-200 rounded w-20"></div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     );
   }
@@ -60,8 +123,8 @@ const ContainerList = ({ containers, loading }) => {
   if (!containers || containers.length === 0) {
     return (
       <div className="text-center py-12">
-        <div className="mb-4">
-          <Activity className="h-24 w-24" />
+        <div className="mb-4 flex justify-center">
+          <Activity className="h-24 w-24 text-gray-400" />
         </div>
         <h3 className="mb-2">No containers found</h3>
         <p className="mb-4 max-w-md mx-auto">
@@ -83,8 +146,8 @@ const ContainerList = ({ containers, loading }) => {
   }
 
   return (
-    <div>
-      <div className="overflow-x-auto overflow-y-visible">
+    <div className="relative">
+      <div className="overflow-x-auto overflow-y-visible relative">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>

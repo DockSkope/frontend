@@ -7,7 +7,7 @@ const NotificationSettings = () => {
       enabled: false,
       webhookUrl: '',
       channel: '#alerts',
-      username: 'DockScope Bot',
+      username: 'DockSkope Bot',
     },
     email: {
       enabled: false,
@@ -16,7 +16,7 @@ const NotificationSettings = () => {
       username: '',
       password: '',
       fromEmail: '',
-      fromName: 'DockScope Alerts',
+      fromName: 'DockSkope Alerts',
     },
     teams: {
       enabled: false,
@@ -122,7 +122,7 @@ const NotificationSettings = () => {
           onClick={handleSave}
           disabled={loading}
           className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
-      >
+        >
           <Save className="w-4 h-4 mr-2" />
           Save Settings
         </button>
@@ -135,7 +135,7 @@ const NotificationSettings = () => {
               ? 'bg-green-100 text-green-700'
               : 'bg-red-100 text-red-700'
           }`}
-      >
+        >
           {message}
         </div>
       )}
@@ -202,7 +202,7 @@ const NotificationSettings = () => {
                   onChange={(e) =>
                     updateSetting('slack', 'username', e.target.value)
                   }
-                  placeholder="DockScope Bot"
+                  placeholder="DockSkope Bot"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -212,7 +212,7 @@ const NotificationSettings = () => {
               onClick={() => testNotification('slack')}
               disabled={loading || !settings.slack.webhookUrl}
               className="flex items-center px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50"
-          >
+            >
               <TestTube className="w-4 h-4 mr-2" />
               Test Slack Notification
             </button>
@@ -315,7 +315,7 @@ const NotificationSettings = () => {
                   onChange={(e) =>
                     updateSetting('email', 'fromEmail', e.target.value)
                   }
-                  placeholder="alerts@dockscope.com"
+                  placeholder="alerts@dockskope.com"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -329,7 +329,7 @@ const NotificationSettings = () => {
                   onChange={(e) =>
                     updateSetting('email', 'fromName', e.target.value)
                   }
-                  placeholder="DockScope Alerts"
+                  placeholder="DockSkope Alerts"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -341,7 +341,7 @@ const NotificationSettings = () => {
                 loading || !settings.email.smtpHost || !settings.email.username
               }
               className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
-          >
+            >
               <TestTube className="w-4 h-4 mr-2" />
               Test Email Notification
             </button>
@@ -407,7 +407,7 @@ const NotificationSettings = () => {
               onClick={() => testNotification('teams')}
               disabled={loading || !settings.teams.webhookUrl}
               className="flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
-          >
+            >
               <TestTube className="w-4 h-4 mr-2" />
               Test Teams Notification
             </button>

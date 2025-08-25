@@ -25,7 +25,7 @@ const Login = () => {
     {
       id: 'admin-1',
       name: 'Admin User',
-      email: 'admin@dockscope.com',
+      email: 'admin@dockskope.com',
       password: 'admin123',
       role: 'admin',
       permissions: {
@@ -174,7 +174,7 @@ const Login = () => {
             <Server className="h-12 w-12 text-primary-600" />
           </div>
           <h2 className="mt-6 text-3xl font-bold text-gray-900">
-            Welcome to DockScope
+            Welcome to DockSkope
           </h2>
           <p className="mt-2 text-sm text-gray-600">Sign in to your account</p>
         </div>
@@ -183,12 +183,12 @@ const Login = () => {
           <form
             onSubmit={handleSubmit}
             className="space-y-6"
-        >
+          >
             <div>
               <label
                 htmlFor="email"
                 className="block text-sm font-medium text-gray-700"
-            >
+              >
                 Email Address
               </label>
               <div className="mt-1 relative">
@@ -210,7 +210,7 @@ const Login = () => {
               <label
                 htmlFor="password"
                 className="block text-sm font-medium text-gray-700"
-            >
+              >
                 Password
               </label>
               <div className="mt-1 relative">
@@ -229,7 +229,7 @@ const Login = () => {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              >
+                >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />
                   ) : (
@@ -244,7 +244,7 @@ const Login = () => {
                 type="submit"
                 disabled={loading}
                 className="w-full btn-primary flex items-center justify-center"
-            >
+              >
                 {loading ? (
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
                 ) : (
@@ -264,25 +264,25 @@ const Login = () => {
               <button
                 onClick={() => handleDemoLogin('admin')}
                 className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded hover:bg-blue-200"
-            >
+              >
                 Admin
               </button>
               <button
                 onClick={() => handleDemoLogin('developer')}
                 className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded hover:bg-green-200"
-            >
+              >
                 Developer
               </button>
               <button
                 onClick={() => handleDemoLogin('operator')}
                 className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded hover:bg-yellow-200"
-            >
+              >
                 Operator
               </button>
               <button
                 onClick={() => handleDemoLogin('viewer')}
                 className="text-xs bg-gray-100 text-gray-800 px-2 py-1 rounded hover:bg-gray-200"
-            >
+              >
                 Viewer
               </button>
             </div>
@@ -291,7 +291,7 @@ const Login = () => {
 
         <div className="text-center">
           <p className="text-xs text-gray-500">
-            DockScope - Docker Container Monitoring System
+            DockSkope - Docker Container Monitoring System
           </p>
         </div>
       </div>

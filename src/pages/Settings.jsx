@@ -82,24 +82,20 @@ const Settings = () => {
   };
 
   const loadSettings = () => {
-    const savedSettings = localStorage.getItem('dockscope-settings');
+    const savedSettings = localStorage.getItem('dockskope-settings');
     if (savedSettings) {
       const parsedSettings = JSON.parse(savedSettings);
       setSettings(parsedSettings);
-
-
     }
   };
 
   const saveSettings = () => {
-    localStorage.setItem('dockscope-settings', JSON.stringify(settings));
+    localStorage.setItem('dockskope-settings', JSON.stringify(settings));
     setNotification({
       visible: true,
       message: 'Settings saved successfully!',
       type: 'success',
     });
-
-
 
     // Auto-hide notification after 3 seconds
     setTimeout(() => {
@@ -140,7 +136,7 @@ const Settings = () => {
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
-        <p className="text-gray-600">Configure your DockScope application</p>
+        <p className="text-gray-600">Configure your DockSkope application</p>
       </div>
 
       {/* System Information */}
@@ -157,7 +153,7 @@ const Settings = () => {
               onClick={fetchSystemInfo}
               disabled={loading}
               className="btn-secondary flex items-center text-sm"
-          >
+            >
               <RefreshCw
                 className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`}
               />
@@ -178,7 +174,7 @@ const Settings = () => {
                   className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(
                     systemInfo.status
                   )}`}
-              >
+                >
                   {systemInfo.status}
                 </span>
               </div>
@@ -284,7 +280,7 @@ const Settings = () => {
                 handleSettingChange('refreshInterval', parseInt(e.target.value))
               }
               className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-          >
+            >
               <option value={5}>5 seconds</option>
               <option value={10}>10 seconds</option>
               <option value={15}>15 seconds</option>
@@ -338,8 +334,6 @@ const Settings = () => {
             </label>
           </div>
 
-
-
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Language
@@ -348,7 +342,7 @@ const Settings = () => {
               value={settings.language}
               onChange={(e) => handleSettingChange('language', e.target.value)}
               className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-          >
+            >
               <option value="en">English</option>
               <option value="es">Spanish</option>
               <option value="fr">French</option>
@@ -362,7 +356,7 @@ const Settings = () => {
           <button
             onClick={saveSettings}
             className="btn-primary flex items-center"
-        >
+          >
             <Save className="h-4 w-4 mr-2" />
             Save Settings
           </button>
@@ -391,7 +385,7 @@ const Settings = () => {
                         ? 'text-green-600'
                         : 'text-red-600'
                     }`}
-                >
+                  >
                     {systemInfo.status}
                   </span>
                 </div>
