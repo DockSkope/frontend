@@ -7,6 +7,7 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Containers from './pages/Containers';
 import Logs from './pages/Logs';
+import Shell from './pages/Shell';
 import Security from './pages/Security';
 import Alerts from './pages/Alerts';
 import Users from './pages/Users';
@@ -49,6 +50,14 @@ function App() {
                     element={
                       <ProtectedRoute requiredPermission="logs">
                         <Logs />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/shell"
+                    element={
+                      <ProtectedRoute requiredPermission="containers">
+                        <Shell />
                       </ProtectedRoute>
                     }
                   />

@@ -41,13 +41,32 @@ api.interceptors.response.use(
   }
 );
 
+// Debounce utility
+let containersRequestTimeout = null;
+let lastContainersRequest = 0;
+
 // Container APIs
 export const containerAPI = {
-  // Get all containers
+  // Get all containers with debouncing
   getContainers: async (params = {}) => {
     if (USE_MOCK_DATA) {
       return mockAPI.getContainers();
     }
+
+    // Debounce rapid requests
+    const now = Date.now();
+    if (now - lastContainersRequest < 2000) {
+      // 2 second debounce
+      return new Promise((resolve, reject) => {
+        if (containersRequestTimeout) {
+          clearTimeout(containersRequestTimeout);
+        }
+        containersRequestTimeout = setTimeout(() => {
+          containerAPI.getContainers(params).then(resolve).catch(reject);
+        }, 2000);
+      });
+    }
+    lastContainersRequest = now;
 
     try {
       const queryParams = new URLSearchParams();

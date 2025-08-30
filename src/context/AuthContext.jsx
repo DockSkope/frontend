@@ -20,8 +20,26 @@ export const AuthProvider = ({ children }) => {
     const savedUser = localStorage.getItem('dockskope-user');
     if (savedUser) {
       setCurrentUser(JSON.parse(savedUser));
+    } else {
+      // Set default development user for testing
+      const defaultUser = {
+        id: 1,
+        email: 'admin@dockskope.com',
+        name: 'Admin User',
+        role: 'admin',
+        permissions: {
+          dashboard: true,
+          containers: true,
+          logs: true,
+          alerts: true,
+          users: true,
+          admin: true,
+          settings: true,
+        },
+      };
+      setCurrentUser(defaultUser);
+      localStorage.setItem('dockskope-user', JSON.stringify(defaultUser));
     }
-    // Don't set default user - let them login
     setLoading(false);
   }, []);
 

@@ -24,6 +24,7 @@ import {
   MessageSquare,
   ChevronLeft,
   ChevronRight,
+  Terminal,
 } from 'lucide-react';
 
 const Layout = ({ children }) => {
@@ -122,6 +123,7 @@ const Layout = ({ children }) => {
     { name: 'Dashboard', href: '/', icon: LayoutDashboard },
     { name: 'Containers', href: '/containers', icon: Box },
     { name: 'Logs', href: '/logs', icon: FileText },
+    { name: 'Shell', href: '/shell', icon: Terminal },
     { name: 'Security', href: '/security', icon: Shield },
     { name: 'Alerts', href: '/alerts', icon: Bell },
     { name: 'Notifications', href: '/notifications', icon: MessageSquare },

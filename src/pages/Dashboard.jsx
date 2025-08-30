@@ -21,12 +21,14 @@ import { infrastructureAPI } from '../services/api';
 import MetricCard from '../components/MetricCard';
 import ContainerList from '../components/ContainerList';
 import MetricsChart from '../components/MetricsChart';
+import EnhancedChart from '../components/EnhancedChart';
 import ActivityLog from '../components/ActivityLog';
 
 const Dashboard = () => {
   const [containers, setContainers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [chartType, setChartType] = useState('bar');
   const [stats, setStats] = useState({
     total: 0,
     running: 0,
@@ -37,6 +39,7 @@ const Dashboard = () => {
   });
   const [previousStats, setPreviousStats] = useState(null);
   const [hosts, setHosts] = useState([]);
+  const [backendStatus, setBackendStatus] = useState('checking');
 
   useEffect(() => {
     fetchContainers();
@@ -44,18 +47,26 @@ const Dashboard = () => {
     // Trigger immediate system status check when dashboard loads
     window.dispatchEvent(new CustomEvent('checkSystemStatus'));
 
-    const interval = setInterval(() => {
-      // Avoid setting loading to true during background refresh
-      fetchContainers();
-      fetchHosts();
-    }, 10000); // Refresh every 10 seconds
-    return () => clearInterval(interval);
-  }, []);
+    // Only set up interval if we have data or no error
+    let interval;
+    if (!error) {
+      interval = setInterval(() => {
+        // Only refresh if we have existing data (lazy loading)
+        if (containers.length > 0) {
+          fetchContainers();
+          fetchHosts();
+        }
+      }, 30000); // Refresh every 30 seconds instead of 10
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [error, containers.length]);
 
   const fetchContainers = async () => {
     try {
-      // Show loading spinner when manually refreshing or on first load
-      if (containers.length === 0 || !loading) {
+      // Only show loading on first load or manual refresh
+      if (containers.length === 0) {
         setLoading(true);
       }
       const response = await containerAPI.getContainers();
@@ -94,8 +105,10 @@ const Dashboard = () => {
         hosts,
       });
       setError(null); // Clear any previous errors
+      setBackendStatus('connected');
     } catch (error) {
       console.error('Error fetching containers:', error);
+      setBackendStatus('disconnected');
       // Don't set error immediately, let the UI show with cached data
       if (containers.length === 0) {
         setError(
@@ -167,13 +180,53 @@ const Dashboard = () => {
       )}
 
       <div className="mb-6 sm:mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-          Dashboard
-        </h1>
-        <div className="flex items-center space-x-4">
-          <p className="text-sm sm:text-base text-gray-600 mt-2">
-            Overview of your Docker containers and system metrics
-          </p>
+        <div className="flex justify-between items-start">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+              Dashboard
+            </h1>
+            <div className="flex items-center space-x-4">
+              <p className="text-sm sm:text-base text-gray-600 mt-2">
+                Overview of your Docker containers and system metrics
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center space-x-3">
+            {/* Connection Status */}
+            <div className="flex items-center space-x-2">
+              <div
+                className={`w-2 h-2 rounded-full ${
+                  backendStatus === 'connected'
+                    ? 'bg-green-500'
+                    : backendStatus === 'disconnected'
+                    ? 'bg-red-500'
+                    : 'bg-yellow-500'
+                }`}
+              ></div>
+              <span className="text-sm text-gray-600">
+                {backendStatus === 'connected'
+                  ? 'Connected'
+                  : backendStatus === 'disconnected'
+                  ? 'Disconnected'
+                  : 'Checking...'}
+              </span>
+            </div>
+
+            <button
+              onClick={() => {
+                setLoading(true);
+                fetchContainers();
+                fetchHosts();
+              }}
+              disabled={loading}
+              className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`}
+              />
+              <span>Refresh</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -256,16 +309,39 @@ const Dashboard = () => {
 
       {/* Top Row: Graph Only */}
       <div className="mb-6 sm:mb-8">
-        <div className="bg-white rounded-lg shadow">
-          <div className="p-4 sm:p-6 border-b border-gray-200">
-            <h2 className="text-lg sm:text-xl font-semibold text-gray-900">
-              System Metrics
-            </h2>
-          </div>
-          <div className="p-4 sm:p-6">
-            <MetricsChart containers={containers} />
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg sm:text-xl font-semibold text-gray-900">
+            System Metrics
+          </h2>
+          <div className="flex items-center space-x-2">
+            <button
+              onClick={() => setChartType('bar')}
+              className={`px-3 py-1 text-sm rounded-md transition-colors ${
+                chartType === 'bar'
+                  ? 'bg-blue-100 text-blue-700 border border-blue-200'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
+            >
+              Bar Chart
+            </button>
+            <button
+              onClick={() => setChartType('line')}
+              className={`px-3 py-1 text-sm rounded-md transition-colors ${
+                chartType === 'line'
+                  ? 'bg-blue-100 text-blue-700 border border-blue-200'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
+            >
+              Line Chart
+            </button>
           </div>
         </div>
+        <EnhancedChart
+          data={containers}
+          title="Resource Usage"
+          height={300}
+          type={chartType}
+        />
       </div>
 
       {/* Bottom Row: Containers - Full width, no scroll */}
