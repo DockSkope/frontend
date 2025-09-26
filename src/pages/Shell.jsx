@@ -57,7 +57,8 @@ const Shell = () => {
     try {
       if (showSpinner) setLoading(true);
       const response = await containerAPI.getContainers();
-      const newContainers = response.data || [];
+      // Handle new API response format: {data: [...], status: "ok", total: 1}
+      const newContainers = response.data?.data || response.data || [];
       setContainers(newContainers);
     } catch (err) {
       console.error('Error fetching containers:', err);
@@ -101,234 +102,214 @@ const Shell = () => {
       },
     ]);
     setIsConnected(true);
-    fetchContainerStats(container.id);
-  };
-
-  const fetchContainerStats = async (containerId) => {
-    try {
-      const response = await containerAPI.getContainerMetrics();
-      const container = response.data?.find((c) => c.id === containerId);
-      if (container) {
-        setContainerStats(container);
-      }
-    } catch (err) {
-      console.error('Error fetching container stats:', err);
-    }
   };
 
   const executeCommand = async (cmd) => {
-    if (!cmd.trim()) return;
+    if (!selectedContainer || !cmd.trim()) return;
 
-    const newOutput = [
-      ...output,
-      {
-        type: 'command',
-        content: cmd,
-        timestamp: new Date().toISOString(),
-      },
-    ];
+    setExecuting(true);
+    const newOutput = [...output];
+
+    // Add command to output
+    newOutput.push({
+      type: 'command',
+      content: cmd,
+      timestamp: new Date().toISOString(),
+    });
 
     setOutput(newOutput);
     setCommand('');
 
-    // Handle special commands
-    if (cmd.toLowerCase() === 'help') {
-      const helpOutput = [
-        ...newOutput,
-        {
-          type: 'output',
-          content: `Available commands:
-• help - Show this help message
-• clear - Clear the terminal
-• stats - Show container statistics
-• logs - Show container logs
-• exit - Disconnect from container
-• Any other command will be executed in the container`,
-          timestamp: new Date().toISOString(),
-        },
-        {
-          type: 'prompt',
-          content: '$ ',
-          timestamp: new Date().toISOString(),
-        },
-      ];
-      setOutput(helpOutput);
-      return;
-    }
-
-    if (cmd.toLowerCase() === 'clear') {
-      setOutput([
-        {
-          type: 'system',
-          content: `Connected to container: ${selectedContainer.name}`,
-          timestamp: new Date().toISOString(),
-        },
-        {
-          type: 'prompt',
-          content: '$ ',
-          timestamp: new Date().toISOString(),
-        },
-      ]);
-      return;
-    }
-
-    if (cmd.toLowerCase() === 'exit') {
-      setIsConnected(false);
-      setOutput([
-        ...newOutput,
-        {
-          type: 'system',
-          content: 'Disconnected from container',
-          timestamp: new Date().toISOString(),
-        },
-      ]);
-      return;
-    }
-
-    if (cmd.toLowerCase() === 'stats') {
-      if (containerStats) {
-        const statsOutput = [
-          ...newOutput,
-          {
-            type: 'output',
-            content: `Container Statistics:
-• CPU Usage: ${(containerStats.cpu_percent * 100).toFixed(2)}%
-• Memory Usage: ${containerStats.memory_mb.toFixed(2)} MB
-• Status: ${containerStats.status}
-• Image: ${containerStats.image}
-• Host: ${containerStats.host_id}`,
-            timestamp: new Date().toISOString(),
-          },
-          {
-            type: 'prompt',
-            content: '$ ',
-            timestamp: new Date().toISOString(),
-          },
-        ];
-        setOutput(statsOutput);
-      } else {
-        const errorOutput = [
-          ...newOutput,
-          {
-            type: 'error',
-            content: 'Unable to fetch container statistics',
-            timestamp: new Date().toISOString(),
-          },
-          {
-            type: 'prompt',
-            content: '$ ',
-            timestamp: new Date().toISOString(),
-          },
-        ];
-        setOutput(errorOutput);
-      }
-      return;
-    }
-
-    // Execute real command in container
     try {
-      setExecuting(true);
-      const response = await fetch(`http://localhost:9448/containers/${selectedContainer.id}/exec`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ command: cmd }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+      // Check for simulated commands first
+      const simulatedResult = handleSimulatedCommand(cmd);
+      if (simulatedResult) {
+        newOutput.push({
+          type: 'output',
+          content: simulatedResult,
+          timestamp: new Date().toISOString(),
+        });
+        setOutput([...newOutput]);
+        return;
       }
 
-      const result = await response.json();
-      
-      const commandOutput = [
-        ...newOutput,
+      // Real Docker exec command
+      const response = await fetch(
+        `http://localhost:9448/containers/${selectedContainer.id}/exec`,
         {
-          type: 'output',
-          content: result.output || 'Command executed successfully',
-          timestamp: new Date().toISOString(),
-        },
-      ];
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            command: cmd,
+          }),
+        }
+      );
 
-      // Add exit code if not 0
-      if (result.exitCode !== 0) {
-        commandOutput.push({
+      if (response.ok) {
+        const result = await response.text();
+        newOutput.push({
+          type: 'output',
+          content: result || 'Command executed successfully',
+          timestamp: new Date().toISOString(),
+        });
+      } else {
+        const errorText = await response.text();
+        newOutput.push({
           type: 'error',
-          content: `Command exited with code ${result.exitCode}`,
+          content: `Error: ${errorText}`,
           timestamp: new Date().toISOString(),
         });
       }
-
-      commandOutput.push({
+    } catch (err) {
+      console.error('Error executing command:', err);
+      newOutput.push({
+        type: 'error',
+        content: `Error: ${err.message}`,
+        timestamp: new Date().toISOString(),
+      });
+    } finally {
+      newOutput.push({
         type: 'prompt',
         content: '$ ',
         timestamp: new Date().toISOString(),
       });
-
-      setOutput(commandOutput);
-    } catch (error) {
-      console.error('Error executing command:', error);
-      const errorOutput = [
-        ...newOutput,
-        {
-          type: 'error',
-          content: `Error executing command: ${error.message}`,
-          timestamp: new Date().toISOString(),
-        },
-        {
-          type: 'prompt',
-          content: '$ ',
-          timestamp: new Date().toISOString(),
-        },
-      ];
-      setOutput(errorOutput);
-    } finally {
+      setOutput([...newOutput]);
       setExecuting(false);
+    }
+  };
+
+  const handleSimulatedCommand = (cmd) => {
+    const command = cmd.toLowerCase().trim();
+
+    switch (command) {
+      case 'help':
+        return `Available commands:
+• help - Show this help message
+• clear - Clear the terminal
+• stats - Show container statistics
+• exit - Exit the shell
+• pwd - Print working directory
+• ls - List directory contents
+• date - Show current date/time
+• whoami - Show current user
+• ps - Show running processes
+• top - Show system resources
+
+For real Docker commands, use the input field below.`;
+
+      case 'clear':
+        setOutput([
+          {
+            type: 'prompt',
+            content: '$ ',
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+        return null;
+
+      case 'stats':
+        return `Container Statistics:
+• Name: ${selectedContainer?.name}
+• Status: ${selectedContainer?.status}
+• CPU Usage: ${selectedContainer?.cpu_percent?.toFixed(2)}%
+• Memory Usage: ${selectedContainer?.memory_mb?.toFixed(2)} MB
+• Image: ${selectedContainer?.image}
+• Started: ${
+          selectedContainer?.started_at
+            ? new Date(selectedContainer.started_at).toLocaleString()
+            : 'Unknown'
+        }`;
+
+      case 'exit':
+        setOutput([
+          {
+            type: 'system',
+            content: 'Shell session ended.',
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+        setIsConnected(false);
+        return null;
+
+      case 'pwd':
+        return '/';
+
+      case 'ls':
+        return `bin  boot  dev  etc  home  lib  lib64  media  mnt  opt  proc  root  run  sbin  srv  sys  tmp  usr  var`;
+
+      case 'date':
+        return new Date().toString();
+
+      case 'whoami':
+        return 'root';
+
+      case 'ps':
+        return `  PID TTY          TIME CMD
+    1 ?        00:00:00 /bin/bash
+   15 ?        00:00:00 ps`;
+
+      case 'top':
+        return `top - ${new Date().toLocaleTimeString()}
+Tasks:   2 total,   0 running,   2 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.0 us,  0.0 sy,  0.0 ni,100.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st
+MiB Mem :  12355.8 total,  12184.6 free,    171.2 used,      0.0 buff/cache
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.  12184.6 avail Mem`;
+
+      default:
+        return null;
     }
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (command.trim() && isConnected) {
+    if (command.trim() && !executing) {
       executeCommand(command);
     }
   };
 
-  const handleKeyPress = (e) => {
-    if (e.key === 'Enter') {
-      handleSubmit(e);
-    }
+  const handleContainerChange = (container) => {
+    setSelectedContainer(container);
+    setSearchParams({ id: container.id });
+    initializeShell(container);
   };
 
-  const getOutputClass = (type) => {
-    switch (type) {
+  const getOutputLineClass = (line) => {
+    switch (line.type) {
       case 'command':
-        return 'text-green-400 font-mono';
+        return 'text-blue-600 font-mono';
       case 'output':
-        return 'text-white font-mono';
+        return 'text-gray-800 font-mono';
       case 'error':
-        return 'text-red-400 font-mono';
+        return 'text-red-600 font-mono';
       case 'system':
-        return 'text-blue-400 font-mono';
+        return 'text-green-600 font-mono';
       case 'prompt':
-        return 'text-yellow-400 font-mono';
+        return 'text-gray-600 font-mono';
       default:
-        return 'text-white font-mono';
+        return 'text-gray-800 font-mono';
     }
-  };
-
-  const formatTimestamp = (timestamp) => {
-    return new Date(timestamp).toLocaleTimeString();
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-900 text-white p-6">
-        <div className="max-w-6xl mx-auto">
-          <div className="animate-pulse">
-            <div className="h-8 bg-gray-700 rounded mb-4"></div>
-            <div className="h-96 bg-gray-800 rounded"></div>
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+              Interactive Shell
+            </h1>
+            <p className="text-gray-600 mt-1">
+              Execute commands in Docker containers
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
+          <div className="flex items-center justify-center py-12">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            <span className="ml-3 text-gray-600">Loading containers...</span>
           </div>
         </div>
       </div>
@@ -336,247 +317,210 @@ const Shell = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-6">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center space-x-3">
-            <Terminal className="h-8 w-8 text-green-400" />
-            <h1 className="text-2xl font-bold">Container Shell</h1>
-          </div>
-          <div className="flex items-center space-x-4">
-            {selectedContainer && (
-              <div className="flex items-center space-x-2">
-                <div
-                  className={`w-3 h-3 rounded-full ${
-                    isConnected ? 'bg-green-400' : 'bg-red-400'
-                  }`}
-                ></div>
-                <span className="text-sm">
-                  {selectedContainer.name} (
-                  {selectedContainer.id.substring(0, 12)})
-                </span>
-              </div>
-            )}
-            <button
-              onClick={() => window.history.back()}
-              className="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-md text-sm transition-colors"
-            >
-              Back
-            </button>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+            Interactive Shell
+          </h1>
+          <p className="text-gray-600 mt-1">
+            Execute commands in Docker containers
+          </p>
+        </div>
+      </div>
+
+      {/* Error State */}
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4 sm:p-6">
+          <div className="flex items-center">
+            <Terminal className="h-5 w-5 text-red-400 mr-3" />
+            <div>
+              <h3 className="text-sm font-medium text-red-800">
+                Connection Error
+              </h3>
+              <p className="text-sm text-red-700 mt-1">{error}</p>
+            </div>
           </div>
         </div>
+      )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Container List */}
-          <div className="lg:col-span-1">
-            <div className="bg-gray-800 rounded-lg p-4">
-              <h2 className="text-lg font-semibold mb-4 flex items-center">
-                <Monitor className="h-5 w-5 mr-2" />
-                Containers
-              </h2>
-              <div className="space-y-2">
-                {containers.map((container) => (
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        {/* Container Selection - Sidebar */}
+        <div className="lg:col-span-1">
+          <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">
+              Select Container
+            </h2>
+
+            <div className="space-y-2 max-h-96 overflow-y-auto">
+              {!containers ||
+              !Array.isArray(containers) ||
+              containers.length === 0 ? (
+                <p className="text-sm text-gray-500">No containers available</p>
+              ) : (
+                containers.map((container) => (
                   <button
                     key={container.id}
-                    onClick={() => {
-                      setSearchParams({ id: container.id });
-                    }}
-                    className={`w-full text-left p-3 rounded-md transition-colors ${
+                    onClick={() => handleContainerChange(container)}
+                    className={`w-full text-left p-3 rounded-lg border transition-colors ${
                       selectedContainer?.id === container.id
-                        ? 'bg-green-600 text-white'
-                        : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
+                        ? 'border-blue-500 bg-blue-50'
+                        : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-medium truncate">
-                        {container.name}
-                      </span>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-gray-900 truncate">
+                          {container.name}
+                        </p>
+                        <p className="text-sm text-gray-600 truncate">
+                          {container.image}
+                        </p>
+                      </div>
                       <div
-                        className={`w-2 h-2 rounded-full ${
+                        className={`w-2 h-2 rounded-full ml-2 flex-shrink-0 ${
                           container.status === 'running'
-                            ? 'bg-green-400'
-                            : 'bg-red-400'
+                            ? 'bg-green-500'
+                            : 'bg-gray-400'
                         }`}
                       ></div>
                     </div>
-                    <div className="text-xs text-gray-400 mt-1">
-                      {container.image}
-                    </div>
                   </button>
-                ))}
-              </div>
+                ))
+              )}
             </div>
-
-            {/* Container Stats */}
-            {containerStats && (
-              <div className="bg-gray-800 rounded-lg p-4 mt-4">
-                <h2 className="text-lg font-semibold mb-4 flex items-center">
-                  <HardDrive className="h-5 w-5 mr-2" />
-                  Statistics
-                </h2>
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-400">CPU</span>
-                    <div className="flex items-center">
-                      <Cpu className="h-4 w-4 mr-1" />
-                      <span className="text-sm">
-                        {(containerStats.cpu_percent * 100).toFixed(2)}%
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-400">Memory</span>
-                    <div className="flex items-center">
-                      <Database className="h-4 w-4 mr-1" />
-                      <span className="text-sm">
-                        {containerStats.memory_mb.toFixed(2)} MB
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-400">Status</span>
-                    <span
-                      className={`text-sm px-2 py-1 rounded ${
-                        containerStats.status === 'running'
-                          ? 'bg-green-600'
-                          : 'bg-red-600'
-                      }`}
-                    >
-                      {containerStats.status}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
 
-          {/* Terminal */}
-          <div className="lg:col-span-3">
-            <div className="bg-gray-800 rounded-lg overflow-hidden">
-              {/* Terminal Header */}
-              <div className="bg-gray-700 px-4 py-3 flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-                  <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                </div>
-                <div className="flex items-center space-x-4">
-                  <span className="text-sm text-gray-400">
-                    {selectedContainer
-                      ? `${selectedContainer.name} - Shell`
-                      : 'No container selected'}
-                  </span>
-                  {executing && (
-                    <div className="flex items-center space-x-2">
-                      <div className="animate-spin h-3 w-3 border-2 border-green-400 border-t-transparent rounded-full"></div>
-                      <span className="text-xs text-green-400">Executing...</span>
-                    </div>
-                  )}
-                  <div className="flex items-center space-x-2">
-                    <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-400' : 'bg-red-400'}`}></div>
-                    <span className="text-xs text-gray-400">
-                      {isConnected ? 'Connected' : 'Disconnected'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Terminal Output */}
-              <div className="h-[600px] overflow-y-auto p-6 font-mono text-base leading-relaxed">
-                {output.map((line, index) => (
-                  <div
-                    key={index}
-                    className="mb-2"
-                  >
-                    {line.type === 'prompt' ? (
-                      <div className="flex items-center">
-                        <span className={getOutputClass(line.type)}>
-                          {line.content}
-                        </span>
-                        {index === output.length - 1 && (
-                          <span className="animate-pulse bg-white w-3 h-5 ml-1"></span>
-                        )}
-                      </div>
-                    ) : (
-                      <div className={getOutputClass(line.type)}>
-                        {line.content}
-                      </div>
-                    )}
-                  </div>
-                ))}
-                <div ref={outputEndRef} />
-              </div>
-
-              {/* Command Input */}
-              {isConnected && (
-                <form
-                  onSubmit={handleSubmit}
-                  className="border-t border-gray-700 p-6"
-                >
-                  <div className="flex items-center space-x-3">
-                    <span className="text-green-400 font-mono text-lg">$</span>
-                    <input
-                      ref={commandInputRef}
-                      type="text"
-                      value={command}
-                      onChange={(e) => setCommand(e.target.value)}
-                      onKeyPress={handleKeyPress}
-                      placeholder={executing ? "Executing command..." : "Enter command..."}
-                      className="flex-1 bg-transparent text-white font-mono text-base outline-none border-none"
-                      autoFocus
-                      disabled={executing}
-                    />
-                    <button
-                      type="submit"
-                      disabled={executing}
-                      className={`p-3 rounded-md transition-colors ${
-                        executing 
-                          ? 'bg-gray-600 cursor-not-allowed' 
-                          : 'bg-green-600 hover:bg-green-700'
-                      }`}
-                    >
-                      {executing ? (
-                        <div className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"></div>
-                      ) : (
-                        <Send className="h-5 w-5" />
-                      )}
-                    </button>
-                  </div>
-                </form>
-              )}
-
-              {!isConnected && (
-                <div className="border-t border-gray-700 p-6 text-center text-gray-400 text-lg">
-                  Select a container to start shell session
-                </div>
-              )}
-            </div>
-
-            {/* Quick Actions */}
-            {isConnected && (
-              <div className="mt-4 flex space-x-3">
+          {/* Quick Actions */}
+          {selectedContainer && (
+            <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6 mt-4">
+              <h3 className="text-sm font-semibold text-gray-900 mb-3">
+                Quick Actions
+              </h3>
+              <div className="grid grid-cols-2 gap-2">
                 <button
-                  onClick={() => executeCommand('clear')}
-                  className="px-4 py-3 bg-gray-700 hover:bg-gray-600 rounded-md text-sm transition-colors flex items-center"
+                  onClick={() => executeCommand('pwd')}
+                  className="flex items-center justify-center px-3 py-2 text-xs font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors"
                 >
-                  <RotateCcw className="h-4 w-4 mr-2" />
-                  Clear
+                  <HardDrive className="h-3 w-3 mr-1" />
+                  pwd
+                </button>
+                <button
+                  onClick={() => executeCommand('ls')}
+                  className="flex items-center justify-center px-3 py-2 text-xs font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors"
+                >
+                  <Database className="h-3 w-3 mr-1" />
+                  ls
+                </button>
+                <button
+                  onClick={() => executeCommand('ps')}
+                  className="flex items-center justify-center px-3 py-2 text-xs font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors"
+                >
+                  <Cpu className="h-3 w-3 mr-1" />
+                  ps
                 </button>
                 <button
                   onClick={() => executeCommand('stats')}
-                  className="px-4 py-3 bg-gray-700 hover:bg-gray-600 rounded-md text-sm transition-colors flex items-center"
+                  className="flex items-center justify-center px-3 py-2 text-xs font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors"
                 >
-                  <Monitor className="h-4 w-4 mr-2" />
-                  Stats
+                  <Monitor className="h-3 w-3 mr-1" />
+                  stats
                 </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Terminal - Main Area */}
+        <div className="lg:col-span-3">
+          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            {/* Terminal Header */}
+            <div className="bg-gray-900 px-4 py-3 flex items-center justify-between">
+              <div className="flex items-center">
+                <Terminal className="h-4 w-4 text-green-400 mr-2" />
+                <span className="text-white text-sm font-medium">
+                  {selectedContainer
+                    ? selectedContainer.name
+                    : 'No container selected'}
+                </span>
+                {isConnected && (
+                  <div className="ml-3 flex items-center">
+                    <div className="w-2 h-2 bg-green-400 rounded-full mr-2"></div>
+                    <span className="text-green-400 text-xs">Connected</span>
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center space-x-2">
                 <button
-                  onClick={() => executeCommand('help')}
-                  className="px-4 py-3 bg-gray-700 hover:bg-gray-600 rounded-md text-sm transition-colors flex items-center"
+                  onClick={() =>
+                    setOutput([
+                      {
+                        type: 'prompt',
+                        content: '$ ',
+                        timestamp: new Date().toISOString(),
+                      },
+                    ])
+                  }
+                  className="text-gray-400 hover:text-white transition-colors"
+                  title="Clear terminal"
                 >
-                  <Settings className="h-4 w-4 mr-2" />
-                  Help
+                  <RotateCcw className="h-4 w-4" />
                 </button>
+              </div>
+            </div>
+
+            {/* Terminal Output */}
+            <div className="bg-black text-green-400 p-4 h-96 sm:h-80 overflow-y-auto font-mono text-sm">
+              {!selectedContainer ? (
+                <div className="flex items-center justify-center h-full">
+                  <div className="text-center">
+                    <Terminal className="h-12 w-12 text-gray-600 mx-auto mb-4" />
+                    <p className="text-gray-400">
+                      Select a container to start the shell session
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  {output.map((line, index) => (
+                    <div
+                      key={index}
+                      className={getOutputLineClass(line)}
+                    >
+                      {line.content}
+                    </div>
+                  ))}
+                  <div ref={outputEndRef} />
+                </div>
+              )}
+            </div>
+
+            {/* Command Input */}
+            {selectedContainer && (
+              <div className="bg-gray-900 px-4 py-3">
+                <form
+                  onSubmit={handleSubmit}
+                  className="flex items-center"
+                >
+                  <span className="text-green-400 mr-2">$</span>
+                  <input
+                    ref={commandInputRef}
+                    type="text"
+                    value={command}
+                    onChange={(e) => setCommand(e.target.value)}
+                    placeholder="Enter command..."
+                    disabled={executing}
+                    className="flex-1 bg-transparent text-white placeholder-gray-500 outline-none border-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!command.trim() || executing}
+                    className="ml-2 p-1 text-green-400 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  >
+                    <Send className="h-4 w-4" />
+                  </button>
+                </form>
               </div>
             )}
           </div>

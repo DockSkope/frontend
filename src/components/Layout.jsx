@@ -122,6 +122,7 @@ const Layout = ({ children }) => {
   const navigation = [
     { name: 'Dashboard', href: '/', icon: LayoutDashboard },
     { name: 'Containers', href: '/containers', icon: Box },
+    { name: 'Performance', href: '/performance', icon: Activity },
     { name: 'Logs', href: '/logs', icon: FileText },
     { name: 'Shell', href: '/shell', icon: Terminal },
     { name: 'Security', href: '/security', icon: Shield },

@@ -8,6 +8,7 @@ import Dashboard from './pages/Dashboard';
 import Containers from './pages/Containers';
 import Logs from './pages/Logs';
 import Shell from './pages/Shell';
+import PerformanceMetrics from './pages/PerformanceMetrics';
 import Security from './pages/Security';
 import Alerts from './pages/Alerts';
 import Users from './pages/Users';
@@ -58,6 +59,14 @@ function App() {
                     element={
                       <ProtectedRoute requiredPermission="containers">
                         <Shell />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/performance"
+                    element={
+                      <ProtectedRoute requiredPermission="dashboard">
+                        <PerformanceMetrics />
                       </ProtectedRoute>
                     }
                   />

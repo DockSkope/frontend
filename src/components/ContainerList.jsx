@@ -23,9 +23,17 @@ const ContainerList = ({ containers, loading }) => {
   };
 
   const getStatusText = (status) => {
-    return status
-      ? status.charAt(0).toUpperCase() + status.slice(1)
-      : 'Unknown';
+    if (!status) return 'Unknown';
+
+    // Handle different status formats
+    const statusLower = status.toLowerCase();
+    if (statusLower === 'running') return 'Running';
+    if (statusLower === 'stopped') return 'Stopped';
+    if (statusLower === 'paused') return 'Paused';
+    if (statusLower === 'created') return 'Created';
+    if (statusLower === 'exited') return 'Exited';
+
+    return status.charAt(0).toUpperCase() + status.slice(1);
   };
 
   const formatUptime = (startedAt, finishedAt, status) => {
@@ -114,12 +122,6 @@ const ContainerList = ({ containers, loading }) => {
 
   // Handle container stop
   const handleStop = async (containerId, containerName) => {
-    if (
-      !confirm(`Are you sure you want to stop container "${containerName}"?`)
-    ) {
-      return;
-    }
-
     setLoadingStates((prev) => ({ ...prev, [`stop-${containerId}`]: true }));
 
     try {
@@ -145,7 +147,10 @@ const ContainerList = ({ containers, loading }) => {
       console.error('Error stopping container:', error);
       alert('Error stopping container');
     } finally {
-      setLoadingStates((prev) => ({ ...prev, [`stop-${containerId}`]: false }));
+      setLoadingStates((prev) => ({
+        ...prev,
+        [`stop-${containerId}`]: false,
+      }));
     }
   };
 
@@ -186,9 +191,7 @@ const ContainerList = ({ containers, loading }) => {
   // Handle container remove
   const handleRemove = async (containerId, containerName) => {
     if (
-      !confirm(
-        `Are you sure you want to remove container "${containerName}"? This action cannot be undone.`
-      )
+      !confirm(`Are you sure you want to remove container "${containerName}"?`)
     ) {
       return;
     }
@@ -231,14 +234,16 @@ const ContainerList = ({ containers, loading }) => {
         {[...Array(4)].map((_, index) => (
           <div
             key={index}
-            className="bg-white border border-gray-200 rounded-lg p-5 flex items-center gap-5 animate-pulse"
+            className="bg-white border border-gray-200 rounded-lg p-3 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 animate-pulse"
           >
-            <div className="w-3 h-3 bg-gray-200 rounded-full"></div>
-            <div className="flex-1">
-              <div className="h-5 bg-gray-200 rounded w-32 mb-2"></div>
-              <div className="h-4 bg-gray-200 rounded w-80"></div>
+            <div className="flex items-center gap-3">
+              <div className="w-3 h-3 bg-gray-200 rounded-full"></div>
+              <div className="flex-1">
+                <div className="h-5 bg-gray-200 rounded w-32 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-80"></div>
+              </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
               <div className="h-8 bg-gray-200 rounded w-16"></div>
               <div className="h-8 bg-gray-200 rounded w-16"></div>
               <div className="h-8 bg-gray-200 rounded w-16"></div>
@@ -251,151 +256,289 @@ const ContainerList = ({ containers, loading }) => {
 
   if (!containers || containers.length === 0) {
     return (
-      <div className="text-center py-12">
+      <div className="text-center py-8 sm:py-12 px-4">
         <div className="mb-4 flex justify-center">
-          <Activity className="h-24 w-24 text-gray-400" />
+          <Activity className="h-16 w-16 sm:h-24 sm:w-24 text-gray-400" />
         </div>
-        <h3 className="mb-2">No containers found</h3>
-        <p className="mb-4 max-w-md mx-auto">
+        <h3 className="mb-2 text-lg sm:text-xl font-semibold">
+          No containers found
+        </h3>
+        <p className="mb-4 max-w-md mx-auto text-sm sm:text-base text-gray-600">
           {loading
             ? 'Loading containers...'
             : 'No Docker containers are currently running or available. Start some containers to see them here.'}
         </p>
         {!loading && (
-          <div className="">
-            <p>
+          <div className="text-sm">
+            <p className="mb-2">
               💡 Try running:{' '}
-              <code className="px-2 py-1 rounded">docker run nginx</code>
+              <code className="px-2 py-1 rounded bg-gray-100 text-sm">
+                docker run nginx
+              </code>
             </p>
-            <p>Or check if Docker is running on your system</p>
+            <p className="text-gray-500">
+              Or check if Docker is running on your system
+            </p>
           </div>
         )}
       </div>
     );
   }
 
+  // Ensure containers is always an array
+  const containerArray = Array.isArray(containers) ? containers : [];
+
   return (
     <div className="space-y-3">
-      {containers.map((container) => (
+      {containerArray.map((container) => (
         <div
           key={container.id}
-          className="bg-white border border-gray-200 rounded-lg p-5 flex items-center gap-5 hover:border-blue-500 hover:shadow-md transition-all duration-200"
+          className="bg-white border border-gray-200 rounded-lg p-3 sm:p-5 hover:border-blue-500 hover:shadow-md transition-all duration-200"
         >
-          {/* Status indicator */}
-          <div
-            className={`w-3 h-3 rounded-full ${getStatusColor(
-              container.status
-            )} ${container.status === 'running' ? 'animate-pulse' : ''}`}
-          ></div>
-
-          {/* Container info */}
-          <div className="flex-1 min-w-0">
-            <div className="font-semibold text-gray-800 text-base mb-1">
-              {container.name}
+          {/* Mobile Layout */}
+          <div className="block sm:hidden">
+            {/* Header with status and name */}
+            <div className="flex items-center gap-3 mb-3">
+              <div
+                className={`w-3 h-3 rounded-full ${getStatusColor(
+                  container.status
+                )} ${container.status === 'running' ? 'animate-pulse' : ''}`}
+              ></div>
+              <div className="font-semibold text-gray-800 text-base truncate flex-1">
+                {container.name}
+              </div>
             </div>
 
-            <div className="text-sm text-gray-600 leading-relaxed flex items-center gap-x-4 mb-1">
-              <span className="flex items-center">
-                <span className="font-medium text-gray-700 w-12">Image:</span>
-                <span className="text-blue-600 font-mono ml-1">
+            {/* Container details - stacked for mobile */}
+            <div className="space-y-2 mb-4">
+              <div className="text-sm text-gray-600">
+                <span className="font-medium text-gray-700">Image:</span>
+                <span className="text-blue-600 font-mono ml-2 break-all">
                   {container.image}
                 </span>
-              </span>
+              </div>
 
-              <span className="flex items-center">
-                <span className="font-medium text-gray-700 w-8">Port:</span>
-                <span className="text-purple-600 font-mono ml-1">
+              <div className="text-sm text-gray-600">
+                <span className="font-medium text-gray-700">Port:</span>
+                <span className="text-purple-600 font-mono ml-2">
                   {container.ports && container.ports.length > 0
                     ? container.ports[0]
                     : 'No ports'}
                 </span>
-              </span>
+              </div>
 
-              <span className="flex items-center">
-                <span className="font-medium text-gray-700 w-10">Host:</span>
-                <span className="text-green-600 font-medium ml-1">
+              <div className="text-sm text-gray-600">
+                <span className="font-medium text-gray-700">Host:</span>
+                <span className="text-green-600 font-medium ml-2">
                   {container.host_id || 'master'}
                 </span>
-              </span>
-            </div>
+              </div>
 
-            <div className="text-sm text-gray-600 leading-relaxed flex items-center gap-x-4">
-              <span className="flex items-center">
-                <span className="font-medium text-gray-700 w-8">CPU:</span>
-                <span className="text-orange-600 font-mono ml-1">
+              <div className="text-sm text-gray-600">
+                <span className="font-medium text-gray-700">CPU:</span>
+                <span className="text-orange-600 font-mono ml-2">
                   {(container.cpu_percent || 0).toFixed(1)}%
                 </span>
-              </span>
+              </div>
 
-              <span className="flex items-center">
-                <span className="font-medium text-gray-700 w-16">Memory:</span>
-                <span className="text-red-600 font-mono ml-1">
+              <div className="text-sm text-gray-600">
+                <span className="font-medium text-gray-700">Memory:</span>
+                <span className="text-red-600 font-mono ml-2">
                   {(container.memory_mb || 0).toFixed(1)} MB
                 </span>
-              </span>
+              </div>
 
-              <span className="flex items-center">
-                <span className="font-medium text-gray-700 w-16">
+              <div className="text-sm text-gray-600">
+                <span className="font-medium text-gray-700">
                   {container.status === 'running' ? 'Uptime' : 'Stopped'}:
                 </span>
-                <span className="text-indigo-600 font-medium ml-1">
+                <span className="text-indigo-600 font-medium ml-2">
                   {formatUptime(
                     container.started_at,
                     container.finished_at,
                     container.status
                   )}
                 </span>
-              </span>
+              </div>
+            </div>
+
+            {/* Action buttons - stacked for mobile */}
+            <div className="flex flex-wrap gap-2">
+              <button
+                className="flex-1 px-3 py-2 border border-gray-300 bg-white rounded-md text-sm cursor-pointer transition-all duration-200 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-500 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                onClick={() => handleLogs(container.id, container.name)}
+                disabled={loadingStates[`logs-${container.id}`]}
+              >
+                {loadingStates[`logs-${container.id}`] ? '...' : 'Logs'}
+              </button>
+
+              <button
+                className="flex-1 px-3 py-2 border border-gray-300 bg-white rounded-md text-sm cursor-pointer transition-all duration-200 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-500 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                onClick={() => handleShell(container.id, container.name)}
+                disabled={loadingStates[`shell-${container.id}`]}
+              >
+                {loadingStates[`shell-${container.id}`] ? '...' : 'Shell'}
+              </button>
+
+              {container.status === 'running' ? (
+                <button
+                  className="flex-1 px-3 py-2 border border-gray-300 bg-white rounded-md text-sm cursor-pointer transition-all duration-200 hover:bg-gray-50 hover:border-red-500 hover:text-red-500 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  onClick={() => handleStop(container.id, container.name)}
+                  disabled={loadingStates[`stop-${container.id}`]}
+                >
+                  {loadingStates[`stop-${container.id}`] ? '...' : 'Stop'}
+                </button>
+              ) : (
+                <button
+                  className="flex-1 px-3 py-2 border border-gray-300 bg-white rounded-md text-sm cursor-pointer transition-all duration-200 hover:bg-gray-50 hover:border-green-500 hover:text-green-500 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  onClick={() => handleStart(container.id, container.name)}
+                  disabled={loadingStates[`start-${container.id}`]}
+                >
+                  {loadingStates[`start-${container.id}`] ? '...' : 'Start'}
+                </button>
+              )}
+
+              {/* Remove button for stopped containers */}
+              {container.status === 'stopped' && (
+                <button
+                  className="flex-1 px-3 py-2 border border-gray-300 bg-white rounded-md text-sm cursor-pointer transition-all duration-200 hover:bg-gray-50 hover:border-red-500 hover:text-red-500 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  onClick={() => handleRemove(container.id, container.name)}
+                  disabled={loadingStates[`remove-${container.id}`]}
+                >
+                  {loadingStates[`remove-${container.id}`] ? '...' : 'Remove'}
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Action buttons */}
-          <div className="flex gap-2 flex-shrink-0">
-            <button
-              className="px-4 py-2 border border-gray-300 bg-white rounded-md text-sm cursor-pointer transition-all duration-200 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-500 font-medium min-w-[60px] disabled:opacity-50 disabled:cursor-not-allowed"
-              onClick={() => handleLogs(container.id, container.name)}
-              disabled={loadingStates[`logs-${container.id}`]}
-            >
-              {loadingStates[`logs-${container.id}`] ? '...' : 'Logs'}
-            </button>
+          {/* Desktop Layout */}
+          <div className="hidden sm:flex sm:items-center sm:gap-5">
+            {/* Status indicator */}
+            <div
+              className={`w-3 h-3 rounded-full ${getStatusColor(
+                container.status
+              )} ${container.status === 'running' ? 'animate-pulse' : ''}`}
+            ></div>
 
-            <button
-              className="px-4 py-2 border border-gray-300 bg-white rounded-md text-sm cursor-pointer transition-all duration-200 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-500 font-medium min-w-[60px] disabled:opacity-50 disabled:cursor-not-allowed"
-              onClick={() => handleShell(container.id, container.name)}
-              disabled={loadingStates[`shell-${container.id}`]}
-            >
-              {loadingStates[`shell-${container.id}`] ? '...' : 'Shell'}
-            </button>
+            {/* Container info */}
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold text-gray-800 text-base mb-1">
+                {container.name}
+              </div>
 
-            {container.status === 'running' ? (
+              <div className="text-sm text-gray-600 leading-relaxed flex items-center gap-x-4 mb-1 flex-wrap">
+                <span className="flex items-center min-w-0">
+                  <span className="font-medium text-gray-700 w-12 flex-shrink-0">
+                    Image:
+                  </span>
+                  <span className="text-blue-600 font-mono ml-1 truncate">
+                    {container.image}
+                  </span>
+                </span>
+
+                <span className="flex items-center min-w-0">
+                  <span className="font-medium text-gray-700 w-8 flex-shrink-0">
+                    Port:
+                  </span>
+                  <span className="text-purple-600 font-mono ml-1">
+                    {container.ports && container.ports.length > 0
+                      ? container.ports[0]
+                      : 'No ports'}
+                  </span>
+                </span>
+
+                <span className="flex items-center min-w-0">
+                  <span className="font-medium text-gray-700 w-10 flex-shrink-0">
+                    Host:
+                  </span>
+                  <span className="text-green-600 font-medium ml-1">
+                    {container.host_id || 'master'}
+                  </span>
+                </span>
+              </div>
+
+              <div className="text-sm text-gray-600 leading-relaxed flex items-center gap-x-4 flex-wrap">
+                <span className="flex items-center min-w-0">
+                  <span className="font-medium text-gray-700 w-8 flex-shrink-0">
+                    CPU:
+                  </span>
+                  <span className="text-orange-600 font-mono ml-1">
+                    {(container.cpu_percent || 0).toFixed(1)}%
+                  </span>
+                </span>
+
+                <span className="flex items-center min-w-0">
+                  <span className="font-medium text-gray-700 w-16 flex-shrink-0">
+                    Memory:
+                  </span>
+                  <span className="text-red-600 font-mono ml-1">
+                    {(container.memory_mb || 0).toFixed(1)} MB
+                  </span>
+                </span>
+
+                <span className="flex items-center min-w-0">
+                  <span className="font-medium text-gray-700 w-16 flex-shrink-0">
+                    {container.status === 'running' ? 'Uptime' : 'Stopped'}:
+                  </span>
+                  <span className="text-indigo-600 font-medium ml-1">
+                    {formatUptime(
+                      container.started_at,
+                      container.finished_at,
+                      container.status
+                    )}
+                  </span>
+                </span>
+              </div>
+            </div>
+
+            {/* Action buttons */}
+            <div className="flex gap-2 flex-shrink-0">
               <button
-                className="px-4 py-2 border border-gray-300 bg-white rounded-md text-sm cursor-pointer transition-all duration-200 hover:bg-gray-50 hover:border-red-500 hover:text-red-500 font-medium min-w-[60px] disabled:opacity-50 disabled:cursor-not-allowed"
-                onClick={() => handleStop(container.id, container.name)}
-                disabled={loadingStates[`stop-${container.id}`]}
+                className="px-4 py-2 border border-gray-300 bg-white rounded-md text-sm cursor-pointer transition-all duration-200 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-500 font-medium min-w-[60px] disabled:opacity-50 disabled:cursor-not-allowed"
+                onClick={() => handleLogs(container.id, container.name)}
+                disabled={loadingStates[`logs-${container.id}`]}
               >
-                {loadingStates[`stop-${container.id}`] ? '...' : 'Stop'}
+                {loadingStates[`logs-${container.id}`] ? '...' : 'Logs'}
               </button>
-            ) : (
+
               <button
-                className="px-4 py-2 border border-gray-300 bg-white rounded-md text-sm cursor-pointer transition-all duration-200 hover:bg-gray-50 hover:border-green-500 hover:text-green-500 font-medium min-w-[60px] disabled:opacity-50 disabled:cursor-not-allowed"
-                onClick={() => handleStart(container.id, container.name)}
-                disabled={loadingStates[`start-${container.id}`]}
+                className="px-4 py-2 border border-gray-300 bg-white rounded-md text-sm cursor-pointer transition-all duration-200 hover:bg-gray-50 hover:border-blue-500 hover:text-blue-500 font-medium min-w-[60px] disabled:opacity-50 disabled:cursor-not-allowed"
+                onClick={() => handleShell(container.id, container.name)}
+                disabled={loadingStates[`shell-${container.id}`]}
               >
-                {loadingStates[`start-${container.id}`] ? '...' : 'Start'}
+                {loadingStates[`shell-${container.id}`] ? '...' : 'Shell'}
               </button>
-            )}
+
+              {container.status === 'running' ? (
+                <button
+                  className="px-4 py-2 border border-gray-300 bg-white rounded-md text-sm cursor-pointer transition-all duration-200 hover:bg-gray-50 hover:border-red-500 hover:text-red-500 font-medium min-w-[60px] disabled:opacity-50 disabled:cursor-not-allowed"
+                  onClick={() => handleStop(container.id, container.name)}
+                  disabled={loadingStates[`stop-${container.id}`]}
+                >
+                  {loadingStates[`stop-${container.id}`] ? '...' : 'Stop'}
+                </button>
+              ) : (
+                <button
+                  className="px-4 py-2 border border-gray-300 bg-white rounded-md text-sm cursor-pointer transition-all duration-200 hover:bg-gray-50 hover:border-green-500 hover:text-green-500 font-medium min-w-[60px] disabled:opacity-50 disabled:cursor-not-allowed"
+                  onClick={() => handleStart(container.id, container.name)}
+                  disabled={loadingStates[`start-${container.id}`]}
+                >
+                  {loadingStates[`start-${container.id}`] ? '...' : 'Start'}
+                </button>
+              )}
+
+              {/* Remove button for stopped containers */}
+              {container.status === 'stopped' && (
+                <button
+                  className="px-4 py-2 border border-gray-300 bg-white rounded-md text-sm cursor-pointer transition-all duration-200 hover:bg-gray-50 hover:border-red-500 hover:text-red-500 font-medium min-w-[80px] disabled:opacity-50 disabled:cursor-not-allowed"
+                  onClick={() => handleRemove(container.id, container.name)}
+                  disabled={loadingStates[`remove-${container.id}`]}
+                >
+                  {loadingStates[`remove-${container.id}`] ? '...' : 'Remove'}
+                </button>
+              )}
+            </div>
           </div>
-
-          {/* Remove button for stopped containers */}
-          {container.status === 'stopped' && (
-            <button
-              className="px-4 py-2 border border-gray-300 bg-white rounded-md text-sm cursor-pointer transition-all duration-200 hover:bg-gray-50 hover:border-red-500 hover:text-red-500 font-medium min-w-[80px] disabled:opacity-50 disabled:cursor-not-allowed"
-              onClick={() => handleRemove(container.id, container.name)}
-              disabled={loadingStates[`remove-${container.id}`]}
-            >
-              {loadingStates[`remove-${container.id}`] ? '...' : 'Remove'}
-            </button>
-          )}
         </div>
       ))}
     </div>

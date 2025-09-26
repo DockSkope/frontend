@@ -36,7 +36,18 @@ const Containers = () => {
     try {
       if (isInitialLoad) setLoading(true);
       const response = await containerAPI.getContainers(filters);
-      setContainers(response.data || []);
+      // Handle API response format: {data: null or [...], status: "ok", total: 0}
+      let containersData = [];
+      if (response && response.data) {
+        if (Array.isArray(response.data)) {
+          containersData = response.data;
+        } else if (Array.isArray(response.data.data)) {
+          containersData = response.data.data;
+        } else {
+          containersData = []; // Handle null or undefined data
+        }
+      }
+      setContainers(containersData);
       setLastRefreshed(new Date());
     } catch (err) {
       setError('Failed to fetch containers');
@@ -68,7 +79,8 @@ const Containers = () => {
     }
   };
 
-  const filteredContainers = containers.filter((container) => {
+  const containerArray = Array.isArray(containers) ? containers : [];
+  const filteredContainers = containerArray.filter((container) => {
     const matchesSearch =
       container.name.toLowerCase().includes(filters.search.toLowerCase()) ||
       container.image.toLowerCase().includes(filters.search.toLowerCase());
@@ -105,7 +117,7 @@ const Containers = () => {
   });
 
   const uniqueHosts = [
-    ...new Set(containers.map((c) => c.host_id || 'master')),
+    ...new Set(containerArray.map((c) => c.host_id || 'master')),
   ];
 
   return (
@@ -255,7 +267,7 @@ const Containers = () => {
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-600">Total</p>
               <p className="text-2xl font-bold text-gray-900">
-                {containers.length}
+                {containerArray.length}
               </p>
             </div>
           </div>
@@ -269,7 +281,7 @@ const Containers = () => {
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-600">Running</p>
               <p className="text-2xl font-bold text-gray-900">
-                {containers.filter((c) => c.status === 'running').length}
+                {containerArray.filter((c) => c.status === 'running').length}
               </p>
             </div>
           </div>
@@ -283,7 +295,7 @@ const Containers = () => {
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-600">Stopped</p>
               <p className="text-2xl font-bold text-gray-900">
-                {containers.filter((c) => c.status === 'stopped').length}
+                {containerArray.filter((c) => c.status === 'stopped').length}
               </p>
             </div>
           </div>

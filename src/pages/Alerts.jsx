@@ -29,9 +29,15 @@ const Alerts = () => {
   const [formData, setFormData] = useState({
     id: '',
     name: '',
-    type: 'high_cpu',
+    description: '',
+    metric_type: 'cpu',
+    condition: 'cpu_usage',
     threshold: 80,
-    status: 'active',
+    operator: '>',
+    duration: '5m',
+    severity: 'warning',
+    enabled: true,
+    host_id: 'master',
     container_id: '',
     email: '',
     slack_webhook: '',
@@ -60,7 +66,8 @@ const Alerts = () => {
   const fetchContainers = async () => {
     try {
       const response = await containerAPI.getContainers();
-      setContainers(response.data || []);
+      // Handle new API response format: {data: [...], status: "ok", total: 1}
+      setContainers(response.data?.data || response.data || []);
     } catch (err) {
       console.error('Error fetching containers:', err);
       setContainers([]); // Set empty array on error
@@ -71,15 +78,27 @@ const Alerts = () => {
     e.preventDefault();
 
     try {
-      // Generate ID for new alerts if not editing
-      const alertData = { ...formData };
-      if (!editingRule) {
-        alertData.id = `alert_${Date.now()}_${Math.random()
-          .toString(36)
-          .substr(2, 9)}`;
-      }
+      // Prepare alert data for backend
+      const alertData = {
+        name: formData.name,
+        description: formData.description,
+        host_id: formData.host_id || 'master',
+        container_id: formData.container_id || null,
+        metric_type: formData.metric_type,
+        condition: formData.condition,
+        threshold: formData.threshold,
+        operator: formData.operator,
+        duration: formData.duration,
+        severity: formData.severity,
+        enabled: formData.enabled,
+        notification_channels: JSON.stringify({
+          email: formData.email,
+          slack_webhook: formData.slack_webhook,
+        }),
+      };
 
       if (editingRule) {
+        alertData.id = editingRule.id; // Include ID for updates
         await alertAPI.updateAlertRule(editingRule.id, alertData);
         setNotification({
           visible: true,
@@ -87,6 +106,7 @@ const Alerts = () => {
           type: 'success',
         });
       } else {
+        // Don't include ID for new alerts - let database auto-generate
         await alertAPI.createAlertRule(alertData);
         setNotification({
           visible: true,
@@ -139,12 +159,15 @@ const Alerts = () => {
       const testAlert = {
         id: `test_${Date.now()}`,
         rule_id: rule.id,
-        type: rule.type,
+        type: rule.metric_type,
         title: `Test Alert: ${rule.name || rule.id}`,
-        description: `This is a test alert for ${rule.type} monitoring`,
-        severity: 'warning',
+        description: `This is a test alert for ${rule.metric_type} monitoring`,
+        severity: rule.severity || 'warning',
         container_id: rule.container_id || 'test-container',
-        container_name: rule.container_id || 'Test Container',
+        container_name: rule.container_id
+          ? containers.find((c) => c.id === rule.container_id)?.name ||
+            'Unknown Container'
+          : 'All Containers',
         value: rule.threshold + 5, // Simulate value above threshold
         threshold: rule.threshold,
         timestamp: new Date(),
@@ -195,9 +218,15 @@ const Alerts = () => {
     setFormData({
       id: '',
       name: '',
-      type: 'high_cpu',
+      description: '',
+      metric_type: 'cpu',
+      condition: 'cpu_usage',
       threshold: 80,
-      status: 'active',
+      operator: '>',
+      duration: '5m',
+      severity: 'warning',
+      enabled: true,
+      host_id: 'master',
       container_id: '',
       email: '',
       slack_webhook: '',
@@ -206,10 +235,14 @@ const Alerts = () => {
 
   const getAlertTypeLabel = (type) => {
     switch (type) {
-      case 'high_cpu':
+      case 'cpu':
         return 'High CPU Usage';
-      case 'high_memory':
+      case 'memory':
         return 'High Memory Usage';
+      case 'disk':
+        return 'Disk Usage';
+      case 'network':
+        return 'Network Usage';
       case 'log_pattern':
         return 'Log Pattern';
       default:
@@ -219,10 +252,14 @@ const Alerts = () => {
 
   const getAlertTypeIcon = (type) => {
     switch (type) {
-      case 'high_cpu':
+      case 'cpu':
         return '🔥';
-      case 'high_memory':
+      case 'memory':
         return '💾';
+      case 'disk':
+        return '💽';
+      case 'network':
+        return '🌐';
       case 'log_pattern':
         return '📝';
       default:
@@ -263,7 +300,7 @@ const Alerts = () => {
         <button
           onClick={() => setShowCreateModal(true)}
           className="btn-primary flex items-center"
-      >
+        >
           <Plus className="h-4 w-4 mr-2" />
           Create Alert
         </button>
@@ -357,70 +394,93 @@ const Alerts = () => {
               <div
                 key={rule.id}
                 className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50"
-            >
+              >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-3">
                     <span className="text-2xl">
-                      {getAlertTypeIcon(rule.type)}
+                      {getAlertTypeIcon(rule.metric_type)}
                     </span>
                     <div>
-                      <h4 className="font-medium text-gray-900">{rule.id}</h4>
+                      <h4 className="font-medium text-gray-900">{rule.name}</h4>
                       <p className="text-sm text-gray-500">
-                        {getAlertTypeLabel(rule.type)}
+                        {getAlertTypeLabel(rule.metric_type)}
                       </p>
+                      {rule.description && (
+                        <p className="text-xs text-gray-400 mt-1">
+                          {rule.description}
+                        </p>
+                      )}
                     </div>
                   </div>
 
                   <div className="flex items-center space-x-4">
                     <div className="text-right">
                       <p className="text-sm font-medium text-gray-900">
-                        Threshold: {rule.threshold}
-                        {rule.type === 'high_cpu' || rule.type === 'high_memory'
+                        {rule.metric_type} {rule.operator} {rule.threshold}
+                        {rule.metric_type === 'cpu' ||
+                        rule.metric_type === 'memory'
                           ? '%'
                           : ''}
                       </p>
                       <p className="text-xs text-gray-500">
-                        Container: {rule.container_id || 'All'}
+                        Duration: {rule.duration}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        Target: {rule.container_id || 'All Containers'}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        Severity: {rule.severity}
                       </p>
                     </div>
 
                     <span
-                      className={`status-indicator ${getStatusColor(
-                        rule.status
-                      )}`}
-                  >
-                      {rule.status === 'active' ? 'Active' : 'Inactive'}
+                      className={`px-2 py-1 text-xs font-medium rounded-full ${
+                        rule.enabled
+                          ? 'bg-green-100 text-green-800'
+                          : 'bg-gray-100 text-gray-800'
+                      }`}
+                    >
+                      {rule.enabled ? 'Active' : 'Inactive'}
                     </span>
 
                     <div className="flex items-center space-x-2">
-                      {rule.email && (
-                        <Mail
-                          className="h-4 w-4 text-gray-400"
-                          title="Email notifications enabled"
-                        />
-                      )}
-                      {rule.slack_webhook && (
-                        <MessageSquare
-                          className="h-4 w-4 text-gray-400"
-                          title="Slack notifications enabled"
-                        />
-                      )}
+                      {(() => {
+                        const notificationChannels = rule.notification_channels
+                          ? JSON.parse(rule.notification_channels)
+                          : {};
+                        return (
+                          <>
+                            {notificationChannels.email && (
+                              <Mail
+                                className="h-4 w-4 text-blue-500"
+                                title={`Email notifications to: ${notificationChannels.email}`}
+                              />
+                            )}
+                            {notificationChannels.slack_webhook && (
+                              <MessageSquare
+                                className="h-4 w-4 text-purple-500"
+                                title="Slack notifications enabled"
+                              />
+                            )}
 
-                      {rule.email && (
-                        <button
-                          onClick={() => testEmailAlert(rule)}
-                          className="text-blue-400 hover:text-blue-600"
-                          title="Test Email Alert"
-                      >
-                          <Mail className="h-4 w-4" />
-                        </button>
-                      )}
+                            {notificationChannels.email && (
+                              <button
+                                onClick={() => testEmailAlert(rule)}
+                                className="text-blue-400 hover:text-blue-600"
+                                title="Test Email Alert"
+                              >
+                                <Mail className="h-4 w-4" />
+                              </button>
+                            )}
+                          </>
+                        );
+                      })()}
 
                       <button
                         onClick={() => handleEdit(rule)}
                         className="text-gray-400 hover:text-gray-600"
                         title="Edit"
-                    >
+                      >
                         <Edit className="h-4 w-4" />
                       </button>
 
@@ -428,7 +488,7 @@ const Alerts = () => {
                         onClick={() => handleDelete(rule.id)}
                         className="text-red-400 hover:text-red-600"
                         title="Delete"
-                    >
+                      >
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
@@ -455,7 +515,7 @@ const Alerts = () => {
                   resetForm();
                 }}
                 className="text-gray-400 hover:text-gray-600"
-            >
+              >
                 ×
               </button>
             </div>
@@ -463,7 +523,7 @@ const Alerts = () => {
             <form
               onSubmit={handleSubmit}
               className="flex-1 overflow-y-auto p-6 space-y-3"
-          >
+            >
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -485,14 +545,16 @@ const Alerts = () => {
                     Alert Type
                   </label>
                   <select
-                    value={formData.type}
+                    value={formData.metric_type}
                     onChange={(e) =>
-                      setFormData({ ...formData, type: e.target.value })
+                      setFormData({ ...formData, metric_type: e.target.value })
                     }
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                >
-                    <option value="high_cpu">High CPU Usage</option>
-                    <option value="high_memory">High Memory Usage</option>
+                  >
+                    <option value="cpu">CPU Usage</option>
+                    <option value="memory">Memory Usage</option>
+                    <option value="disk">Disk Usage</option>
+                    <option value="network">Network Usage</option>
                     <option value="log_pattern">Log Pattern</option>
                   </select>
                 </div>
@@ -522,12 +584,15 @@ const Alerts = () => {
                     Status
                   </label>
                   <select
-                    value={formData.status}
+                    value={formData.enabled ? 'active' : 'inactive'}
                     onChange={(e) =>
-                      setFormData({ ...formData, status: e.target.value })
+                      setFormData({
+                        ...formData,
+                        enabled: e.target.value === 'active',
+                      })
                     }
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                >
+                  >
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
                   </select>
@@ -544,14 +609,15 @@ const Alerts = () => {
                     setFormData({ ...formData, container_id: e.target.value })
                   }
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-              >
+                >
                   <option value="">All Containers</option>
                   {containers &&
+                    Array.isArray(containers) &&
                     containers.map((container) => (
                       <option
                         key={container.id}
                         value={container.id}
-                    >
+                      >
                         {container.name}
                       </option>
                     ))}
@@ -600,13 +666,13 @@ const Alerts = () => {
                     resetForm();
                   }}
                   className="btn-secondary"
-              >
+                >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   className="btn-primary"
-              >
+                >
                   {editingRule ? 'Update' : 'Create'}
                 </button>
               </div>

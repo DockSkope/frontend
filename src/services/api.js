@@ -338,6 +338,97 @@ export const emailAlertAPI = {
   },
 };
 
+// System Metrics APIs
+export const systemAPI = {
+  // Get current system metrics
+  getSystemMetrics: async (hostId = 'master') => {
+    if (USE_MOCK_DATA) {
+      return {
+        data: {
+          timestamp: new Date().toISOString(),
+          host_id: hostId,
+          cpu: {
+            usage_percent: Math.random() * 100,
+            core_count: 8,
+            load_average: [Math.random() * 2, Math.random() * 2, Math.random() * 2]
+          },
+          memory: {
+            total: 16777216 * 1024, // 16GB
+            used: Math.random() * 16777216 * 1024,
+            free: Math.random() * 16777216 * 1024,
+            usage_percent: Math.random() * 100
+          },
+          disk: {
+            total: 107374182400, // 100GB
+            used: Math.random() * 107374182400,
+            free: Math.random() * 107374182400,
+            usage_percent: Math.random() * 100,
+            read_bytes: Math.random() * 1000000000,
+            write_bytes: Math.random() * 1000000000
+          },
+          network: {
+            bytes_sent: Math.random() * 1000000000,
+            bytes_recv: Math.random() * 1000000000,
+            packets_sent: Math.random() * 1000000,
+            packets_recv: Math.random() * 1000000
+          }
+        }
+      };
+    }
+    return api.get(`/system/metrics?host_id=${hostId}`);
+  },
+
+  // Get historical system metrics
+  getSystemMetricsHistory: async (hostId = 'master', duration = '1h') => {
+    if (USE_MOCK_DATA) {
+      const metrics = [];
+      const now = new Date();
+      for (let i = 10; i >= 0; i--) {
+        const timestamp = new Date(now.getTime() - i * 6 * 60 * 1000); // 6 minutes apart
+        metrics.push({
+          timestamp: timestamp.toISOString(),
+          host_id: hostId,
+          cpu: {
+            usage_percent: 20 + Math.random() * 60,
+            core_count: 8,
+            load_average: [Math.random() * 2, Math.random() * 2, Math.random() * 2]
+          },
+          memory: {
+            total: 16777216 * 1024,
+            used: (0.3 + Math.random() * 0.4) * 16777216 * 1024,
+            free: (0.3 + Math.random() * 0.4) * 16777216 * 1024,
+            usage_percent: 30 + Math.random() * 50
+          },
+          disk: {
+            total: 107374182400,
+            used: (0.2 + Math.random() * 0.3) * 107374182400,
+            free: (0.5 + Math.random() * 0.3) * 107374182400,
+            usage_percent: 20 + Math.random() * 40,
+            read_bytes: Math.random() * 1000000000,
+            write_bytes: Math.random() * 1000000000
+          },
+          network: {
+            bytes_sent: Math.random() * 1000000000,
+            bytes_recv: Math.random() * 1000000000,
+            packets_sent: Math.random() * 1000000,
+            packets_recv: Math.random() * 1000000
+          }
+        });
+      }
+      return { data: { host_id: hostId, duration, metrics } };
+    }
+    return api.get(`/system/metrics/history?host_id=${hostId}&duration=${duration}`);
+  },
+
+  // Send agent system metrics
+  sendAgentSystemMetrics: async (metrics) => {
+    if (USE_MOCK_DATA) {
+      return { data: { status: 'received' } };
+    }
+    return api.post('/agent/system-metrics', metrics);
+  }
+};
+
 // Infrastructure APIs
 export const infrastructureAPI = {
   // Get all hosts

@@ -66,7 +66,8 @@ const Logs = () => {
     try {
       if (showSpinner && containers.length === 0) setLoading(true);
       const response = await containerAPI.getContainers();
-      const newContainers = response.data || [];
+      // Handle new API response format: {data: [...], status: "ok", total: 1}
+      const newContainers = response.data?.data || response.data || [];
       setContainers(newContainers);
       setLastRefreshed(new Date());
 
@@ -437,43 +438,46 @@ const Logs = () => {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {containers.map((container) => (
-                <div
-                  key={container.id}
-                  onClick={() => handleContainerChange(container.id)}
-                  className={`p-4 border rounded-lg cursor-pointer transition-colors ${
-                    selectedContainer === container.id
-                      ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200'
-                      : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1">
-                      <h4 className="font-medium text-gray-900">
-                        {container.name}
-                      </h4>
-                      <p className="text-sm text-gray-500">{container.image}</p>
-                      <p className="text-xs text-gray-400">
-                        {container.status}
-                      </p>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <div
-                        className={`w-2 h-2 rounded-full ${
-                          container.status === 'running'
-                            ? 'bg-green-500'
-                            : container.status === 'paused'
-                            ? 'bg-yellow-500'
-                            : 'bg-red-500'
-                        }`}
-                      />
-                      {selectedContainer === container.id && (
-                        <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                      )}
+              {Array.isArray(containers) &&
+                containers.map((container) => (
+                  <div
+                    key={container.id}
+                    onClick={() => handleContainerChange(container.id)}
+                    className={`p-4 border rounded-lg cursor-pointer transition-colors ${
+                      selectedContainer === container.id
+                        ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200'
+                        : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex-1">
+                        <h4 className="font-medium text-gray-900">
+                          {container.name}
+                        </h4>
+                        <p className="text-sm text-gray-500">
+                          {container.image}
+                        </p>
+                        <p className="text-xs text-gray-400">
+                          {container.status}
+                        </p>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <div
+                          className={`w-2 h-2 rounded-full ${
+                            container.status === 'running'
+                              ? 'bg-green-500'
+                              : container.status === 'paused'
+                              ? 'bg-yellow-500'
+                              : 'bg-red-500'
+                          }`}
+                        />
+                        {selectedContainer === container.id && (
+                          <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
             </div>
           )}
         </div>
