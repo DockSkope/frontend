@@ -84,8 +84,20 @@ const Containers = () => {
     const matchesSearch =
       container.name.toLowerCase().includes(filters.search.toLowerCase()) ||
       container.image.toLowerCase().includes(filters.search.toLowerCase());
-    const matchesStatus =
-      !filters.status || container.status === filters.status;
+
+    // Use state field for status filtering, with fallback to status parsing
+    let containerStatus = 'unknown';
+    if (container.state) {
+      containerStatus = container.state;
+    } else if (container.status) {
+      if (container.status.toLowerCase().includes('up')) {
+        containerStatus = 'running';
+      } else if (container.status.toLowerCase().includes('exited')) {
+        containerStatus = 'exited';
+      }
+    }
+
+    const matchesStatus = !filters.status || containerStatus === filters.status;
     const matchesHost = !filters.host || container.host_id === filters.host;
 
     return matchesSearch && matchesStatus && matchesHost;
@@ -189,7 +201,7 @@ const Containers = () => {
             >
               <option value="">All Status</option>
               <option value="running">Running</option>
-              <option value="stopped">Stopped</option>
+              <option value="exited">Stopped</option>
               <option value="paused">Paused</option>
             </select>
           </div>
@@ -281,7 +293,13 @@ const Containers = () => {
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-600">Running</p>
               <p className="text-2xl font-bold text-gray-900">
-                {containerArray.filter((c) => c.status === 'running').length}
+                {
+                  containerArray.filter(
+                    (c) =>
+                      c.state === 'running' ||
+                      (c.status && c.status.toLowerCase().includes('up'))
+                  ).length
+                }
               </p>
             </div>
           </div>
@@ -295,7 +313,14 @@ const Containers = () => {
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-600">Stopped</p>
               <p className="text-2xl font-bold text-gray-900">
-                {containerArray.filter((c) => c.status === 'stopped').length}
+                {
+                  containerArray.filter(
+                    (c) =>
+                      c.state === 'exited' ||
+                      c.state === 'stopped' ||
+                      (c.status && c.status.toLowerCase().includes('exited'))
+                  ).length
+                }
               </p>
             </div>
           </div>

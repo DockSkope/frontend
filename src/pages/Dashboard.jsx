@@ -95,10 +95,17 @@ const Dashboard = () => {
 
       // Calculate stats - always ensure containersData is array
       const running = containersData.filter(
-        (c) => c && c.status && c.status.toLowerCase() === 'running'
+        (c) =>
+          c &&
+          (c.state === 'running' ||
+            (c.status && c.status.toLowerCase().includes('up')))
       ).length;
       const stopped = containersData.filter(
-        (c) => c && c.status && c.status.toLowerCase() === 'stopped'
+        (c) =>
+          c &&
+          (c.state === 'exited' ||
+            c.state === 'stopped' ||
+            (c.status && c.status.toLowerCase().includes('exited')))
       ).length;
       const totalCpu = containersData.reduce(
         (sum, c) => sum + (c?.cpu_percent || 0),
@@ -217,27 +224,7 @@ const Dashboard = () => {
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
-          {/* Backend Status */}
-          <div
-            className={`flex items-center text-sm font-medium ${getBackendStatusColor()}`}
-          >
-            <Activity className="h-4 w-4 mr-2" />
-            {getBackendStatusText()}
-          </div>
-
-          {/* Manual Refresh */}
-          <button
-            onClick={handleManualRefresh}
-            disabled={loading}
-            className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            <RefreshCw
-              className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`}
-            />
-            Refresh
-          </button>
-        </div>
+        {/* Status and refresh controls hidden as requested */}
       </div>
 
       {/* Error State */}

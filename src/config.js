@@ -15,11 +15,11 @@ export const config = {
   USE_MOCK_DATA: getEnvVar('VITE_USE_MOCK_DATA', 'false') === 'true',
 
   // Backend API configuration
-  API_BASE_URL: getEnvVar('VITE_API_BASE_URL', 'http://localhost:9448'),
-  BACKEND_URL: getEnvVar('VITE_BACKEND_URL', 'http://localhost:9448'),
+  API_BASE_URL: getEnvVar('VITE_API_BASE_URL', 'http://localhost:9449'),
+  BACKEND_URL: getEnvVar('VITE_BACKEND_URL', 'http://localhost:9449'),
 
   // WebSocket configuration
-  WS_BASE_URL: getEnvVar('VITE_WS_BASE_URL', 'ws://localhost:9448'),
+  WS_BASE_URL: getEnvVar('VITE_WS_BASE_URL', 'ws://localhost:9449'),
 
   // Development settings
   DEV_MODE: import.meta.env.DEV,

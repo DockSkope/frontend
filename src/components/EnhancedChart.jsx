@@ -109,8 +109,16 @@ const EnhancedChart = ({
         data.forEach((item, i) => {
           const x = padding + (i * chartWidth) / (containerNames.length - 1);
 
+          // Validate and sanitize data
+          const cpuPercent = Number(item.cpu_percent) || 0;
+          const memoryMB = Number(item.memory_mb) || 0;
+          
+          // Ensure values are finite and within reasonable bounds
+          const safeCpuPercent = isFinite(cpuPercent) ? Math.max(0, Math.min(100, cpuPercent)) : 0;
+          const safeMemoryMB = isFinite(memoryMB) ? Math.max(0, memoryMB) : 0;
+
           // CPU Bar
-          const cpuHeight = item.cpu_percent * 100 * (chartHeight / 100);
+          const cpuHeight = safeCpuPercent * (chartHeight / 100);
           const cpuY = height - padding - cpuHeight;
 
           // CPU gradient
@@ -130,7 +138,7 @@ const EnhancedChart = ({
           ctx.fillRect(x - barWidth - spacing, cpuY, barWidth, cpuHeight);
 
           // Memory Bar
-          const memoryHeight = (item.memory_mb / 100) * (chartHeight / 100); // Normalize to percentage
+          const memoryHeight = (safeMemoryMB / 100) * (chartHeight / 100); // Normalize to percentage
           const memoryY = height - padding - memoryHeight;
 
           // Memory gradient
@@ -182,7 +190,7 @@ const EnhancedChart = ({
           // CPU value
           if (cpuHeight > 20) {
             ctx.fillText(
-              `${(item.cpu_percent * 100).toFixed(1)}%`,
+              `${safeCpuPercent.toFixed(1)}%`,
               x - barWidth - spacing + barWidth / 2,
               cpuY - 5
             );
@@ -191,7 +199,7 @@ const EnhancedChart = ({
           // Memory value
           if (memoryHeight > 20) {
             ctx.fillText(
-              `${item.memory_mb.toFixed(1)}MB`,
+              `${safeMemoryMB.toFixed(1)}MB`,
               x + barWidth / 2,
               memoryY - 5
             );

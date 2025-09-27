@@ -659,6 +659,197 @@ export const mockAPI = {
       },
     });
   },
+
+  // Security scan mock functions
+  scanContainer: (scanData) => {
+    return Promise.resolve({
+      data: {
+        id: `scan-${Date.now()}`,
+        container_id: scanData.container_id || 'unknown',
+        image_name: scanData.image_name || 'unknown',
+        scan_date: new Date().toISOString(),
+        risk_level: 'MEDIUM',
+        status: 'COMPLETED',
+        vulnerabilities: [
+          {
+            cve: 'CVE-2023-1234',
+            severity: 'HIGH',
+            description: 'SQL injection vulnerability detected',
+            package: 'mysql-connector',
+            version: '8.0.28',
+            fixed_in: '8.0.32',
+            score: 8.5,
+          },
+          {
+            cve: 'CVE-2023-5678',
+            severity: 'MEDIUM',
+            description: 'Cross-site scripting vulnerability',
+            package: 'express',
+            version: '4.17.1',
+            fixed_in: '4.18.2',
+            score: 6.2,
+          },
+        ],
+      },
+    });
+  },
+
+  getSecurityScans: () => {
+    return Promise.resolve({
+      data: [
+        {
+          id: 'scan-1',
+          container_id: '017eb38a8e2d',
+          image_name: 'redis:alpine',
+          scan_date: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+          risk_level: 'LOW',
+          status: 'COMPLETED',
+        },
+        {
+          id: 'scan-2',
+          container_id: 'cb9d390ac375',
+          image_name: 'nginx:alpine',
+          scan_date: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(),
+          risk_level: 'MEDIUM',
+          status: 'COMPLETED',
+        },
+      ],
+    });
+  },
+
+  generateComplianceReport: (reportData) => {
+    return Promise.resolve({
+      data: {
+        id: `report-${Date.now()}`,
+        report_type: reportData.report_type || 'Universal Security Assessment',
+        generated_at: new Date().toISOString(),
+        status: 'COMPLETED',
+        findings: [
+          {
+            category: 'Container Runtime',
+            severity: 'Critical',
+            description: 'Container running as root user',
+            recommendation: 'Run container with non-root user',
+            cve: null,
+            package: null,
+            version: null,
+          },
+          {
+            category: 'Network Security',
+            severity: 'High',
+            description: 'Too many ports exposed',
+            recommendation: 'Minimize exposed ports and use reverse proxy',
+            cve: null,
+            package: null,
+            version: null,
+          },
+          {
+            category: 'Data Security',
+            severity: 'Medium',
+            description: 'Missing volume encryption',
+            recommendation: 'Implement volume encryption for sensitive data',
+            cve: null,
+            package: null,
+            version: null,
+          },
+        ],
+        summary: {
+          total_findings: 3,
+          critical: 1,
+          high: 1,
+          medium: 1,
+          low: 0,
+        },
+      },
+    });
+  },
+
+  getComplianceReports: () => {
+    return Promise.resolve({
+      data: [
+        {
+          id: 'report-1',
+          report_type: 'Universal Security Assessment',
+          generated_at: new Date(
+            Date.now() - 1 * 24 * 60 * 60 * 1000
+          ).toISOString(),
+          status: 'COMPLETED',
+        },
+        {
+          id: 'report-2',
+          report_type: 'Docker CIS Benchmark',
+          generated_at: new Date(
+            Date.now() - 3 * 24 * 60 * 60 * 1000
+          ).toISOString(),
+          status: 'COMPLETED',
+        },
+      ],
+    });
+  },
+
+  // Settings mock functions
+  getSettings: () => {
+    return Promise.resolve({
+      data: [
+        {
+          id: 1,
+          key: 'refreshInterval',
+          value: '10',
+          category: 'general',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        },
+        {
+          id: 2,
+          key: 'autoRefresh',
+          value: 'true',
+          category: 'general',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        },
+        {
+          id: 3,
+          key: 'notifications',
+          value: 'true',
+          category: 'system',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        },
+      ],
+    });
+  },
+
+  saveSetting: (key, value, category = 'general') => {
+    return Promise.resolve({
+      data: {
+        success: true,
+        message: 'Setting saved successfully',
+        key: key,
+        value: value,
+        category: category,
+      },
+    });
+  },
+
+  saveSettings: (settings) => {
+    return Promise.resolve({
+      data: {
+        success: true,
+        message: 'Settings saved successfully',
+        settings: settings,
+      },
+    });
+  },
+
+  deleteSetting: (key) => {
+    return Promise.resolve({
+      data: {
+        success: true,
+        message: 'Setting deleted successfully',
+        key: key,
+      },
+    });
+  },
 };
 
 // Simulate real-time data updates

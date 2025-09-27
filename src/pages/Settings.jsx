@@ -10,8 +10,10 @@ import {
   RefreshCw,
   Activity,
   Globe,
+  Box,
+  Cog,
 } from 'lucide-react';
-import { healthAPI } from '../services/api';
+import { healthAPI, settingsAPI } from '../services/api';
 import Notification from '../components/Notification';
 
 const Settings = () => {
@@ -41,15 +43,38 @@ const Settings = () => {
     loadSettings();
   }, []);
 
+  // Debug effect to track settings changes
+  useEffect(() => {
+    console.log('Settings changed:', settings);
+  }, [settings]);
+
+  // Add auto-refresh status
+  const [autoRefreshActive, setAutoRefreshActive] = useState(false);
+
   // Auto-refresh effect
   useEffect(() => {
-    if (!settings.autoRefresh) return;
+    if (!settings.autoRefresh) {
+      setAutoRefreshActive(false);
+      // Clear any existing intervals if auto refresh is disabled
+      return () => {};
+    }
+
+    console.log(
+      `Setting up auto-refresh with interval: ${settings.refreshInterval} seconds`
+    );
+    setAutoRefreshActive(true);
 
     const interval = setInterval(() => {
+      console.log('Auto-refresh triggered');
+      setLoading(true);
       fetchSystemInfo();
     }, settings.refreshInterval * 1000);
 
-    return () => clearInterval(interval);
+    return () => {
+      console.log('Clearing auto-refresh interval');
+      setAutoRefreshActive(false);
+      clearInterval(interval);
+    };
   }, [settings.autoRefresh, settings.refreshInterval]);
 
   const fetchSystemInfo = async () => {
@@ -81,21 +106,108 @@ const Settings = () => {
     }
   };
 
-  const loadSettings = () => {
-    const savedSettings = localStorage.getItem('dockskope-settings');
-    if (savedSettings) {
-      const parsedSettings = JSON.parse(savedSettings);
-      setSettings(parsedSettings);
+  const loadSettings = async () => {
+    try {
+      console.log('Loading settings from database...');
+      const response = await settingsAPI.getSettings();
+
+      if (
+        response &&
+        response.data &&
+        response.data.success &&
+        response.data.data
+      ) {
+        const dbSettings = {};
+
+        response.data.data.forEach((appSetting) => {
+          const value = appSetting.value;
+
+          // Convert string values to appropriate types
+          if (appSetting.key === 'autoRefresh') {
+            dbSettings[appSetting.key] = value === 'true';
+          } else if (appSetting.key === 'refreshInterval') {
+            dbSettings[appSetting.key] = parseInt(value) || 10;
+          } else {
+            dbSettings[appSetting.key] = value;
+          }
+        });
+
+        console.log('Loaded settings from database:', dbSettings);
+        setSettings((prevSettings) => ({ ...prevSettings, ...dbSettings }));
+      } else {
+        console.log('No settings found in database, using defaults');
+        // Fallback to localStorage if database has no settings
+        const savedSettings = localStorage.getItem('dockskope-settings');
+        if (savedSettings) {
+          try {
+            const parsedSettings = JSON.parse(savedSettings);
+            setSettings(parsedSettings);
+          } catch (error) {
+            console.error('Error parsing saved settings:', error);
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error loading settings from database:', error);
+      // Fallback to localStorage
+      const savedSettings = localStorage.getItem('dockskope-settings');
+      if (savedSettings) {
+        try {
+          const parsedSettings = JSON.parse(savedSettings);
+          setSettings(parsedSettings);
+        } catch (parseError) {
+          console.error('Error parsing saved settings:', parseError);
+        }
+      }
     }
   };
 
-  const saveSettings = () => {
-    localStorage.setItem('dockskope-settings', JSON.stringify(settings));
-    setNotification({
-      visible: true,
-      message: 'Settings saved successfully!',
-      type: 'success',
-    });
+  const saveSettings = async () => {
+    try {
+      console.log('Saving settings to database...', settings);
+
+      // Convert settings to format for database
+      const settingsToSave = {
+        autoRefresh: settings.autoRefresh,
+        refreshInterval: settings.refreshInterval,
+        theme: settings.theme,
+        language: settings.language,
+        notifications: settings.notifications,
+        darkMode: settings.darkMode,
+      };
+
+      const response = await settingsAPI.saveSettings(settingsToSave);
+
+      if (response && response.data && response.data.success) {
+        console.log('Settings saved to database successfully');
+
+        // Also save to localStorage as backup
+        localStorage.setItem('dockskope-settings', JSON.stringify(settings));
+
+        setNotification({
+          visible: true,
+          message: 'Settings saved successfully to database!',
+          type: 'success',
+        });
+      } else {
+        console.error('Failed to save settings to database');
+        setNotification({
+          visible: true,
+          message: 'Failed to save settings to database',
+          type: 'error',
+        });
+      }
+    } catch (error) {
+      console.error('Error saving settings to database:', error);
+
+      // Fallback to localStorage
+      localStorage.setItem('dockskope-settings', JSON.stringify(settings));
+      setNotification({
+        visible: true,
+        message: 'Settings saved locally (database unavailable)',
+        type: 'warning',
+      });
+    }
 
     // Auto-hide notification after 3 seconds
     setTimeout(() => {
@@ -103,8 +215,23 @@ const Settings = () => {
     }, 3000);
   };
 
-  const handleSettingChange = (key, value) => {
-    setSettings((prev) => ({ ...prev, [key]: value }));
+  const handleSettingChange = async (key, value) => {
+    setSettings((prev) => {
+      const newSettings = { ...prev, [key]: value };
+
+      // Auto-save critical settings to database immediately
+      if (key === 'refreshInterval' || key === 'autoRefresh') {
+        localStorage.setItem('dockskope-settings', JSON.stringify(newSettings));
+        console.log(`Settings updated: ${key} = ${value}`);
+
+        // Also save to database for critical settings
+        settingsAPI.saveSetting(key, value, 'general').catch((error) => {
+          console.error(`Failed to auto-save ${key} to database:`, error);
+        });
+      }
+
+      return newSettings;
+    });
   };
 
   const getStatusColor = (status) => {
@@ -149,6 +276,12 @@ const Settings = () => {
             <span className="text-xs text-gray-500">
               Last updated: {formatLastUpdated()}
             </span>
+            {autoRefreshActive && (
+              <span className="flex items-center text-xs text-green-600">
+                <div className="w-2 h-2 bg-green-500 rounded-full mr-1 animate-pulse"></div>
+                Auto-refresh
+              </span>
+            )}
             <button
               onClick={fetchSystemInfo}
               disabled={loading}
@@ -364,62 +497,241 @@ const Settings = () => {
       </div>
 
       {/* System Details */}
-      <div className="card">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-medium text-gray-900">System Details</h3>
-          <Info className="h-5 w-5 text-gray-400" />
-        </div>
+      <div className="card bg-gradient-to-br from-gray-50 to-blue-50 border-2 border-gray-100 relative overflow-hidden">
+        {/* Background decoration */}
+        <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-blue-200 to-purple-200 rounded-full -translate-y-12 translate-x-12 opacity-30"></div>
 
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <h4 className="text-sm font-medium text-gray-700 mb-2">
-                Backend Information
-              </h4>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Status:</span>
+        <div className="relative z-10">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center space-x-3">
+              <div className="p-3 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg">
+                <Info className="h-6 w-6 text-white" />
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-gray-800">
+                  System Details
+                </h3>
+                <p className="text-sm text-gray-600">
+                  Real-time system information
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div
+                className={`w-3 h-3 rounded-full ${
+                  systemInfo.status === 'online'
+                    ? 'bg-green-500 animate-pulse'
+                    : 'bg-red-500'
+                }`}
+              ></div>
+              <span className="text-sm font-medium text-gray-600">
+                Live Status
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Backend Information Card */}
+            <div className="bg-white/80 backdrop-blur-sm rounded-xl p-6 border border-blue-100 shadow-lg hover:shadow-xl transition-all duration-300">
+              <div className="flex items-center space-x-3 mb-4">
+                <div className="p-2 bg-gradient-to-br from-green-500 to-green-600 rounded-lg">
+                  <Server className="h-5 w-5 text-white" />
+                </div>
+                <h4 className="text-lg font-semibold text-gray-800">
+                  Backend Services
+                </h4>
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                  <div className="flex items-center space-x-2">
+                    <div
+                      className={`w-2 h-2 rounded-full ${
+                        systemInfo.status === 'online'
+                          ? 'bg-green-500 animate-pulse'
+                          : 'bg-red-500'
+                      }`}
+                    ></div>
+                    <span className="text-sm font-medium text-gray-700">
+                      Status
+                    </span>
+                  </div>
                   <span
-                    className={`font-medium ${
+                    className={`text-sm font-bold px-3 py-1 rounded-full ${
                       systemInfo.status === 'online'
-                        ? 'text-green-600'
-                        : 'text-red-600'
+                        ? 'text-green-700 bg-green-100'
+                        : 'text-red-700 bg-red-100'
                     }`}
                   >
-                    {systemInfo.status}
+                    {systemInfo.status === 'online' ? 'Online' : 'Offline'}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Version:</span>
-                  <span className="font-medium">{systemInfo.version}</span>
+
+                <div className="flex justify-between items-center p-3 bg-white rounded-lg border border-gray-200">
+                  <span className="text-sm font-medium text-gray-700">
+                    Version
+                  </span>
+                  <span className="text-sm font-bold text-gray-800 bg-blue-100 px-2 py-1 rounded-full">
+                    {systemInfo.version || '1.0.0'}
+                  </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Uptime:</span>
-                  <span className="font-medium">{systemInfo.uptime}</span>
+
+                <div className="flex justify-between items-center p-3 bg-white rounded-lg border border-gray-200">
+                  <span className="text-sm font-medium text-gray-700">
+                    Uptime
+                  </span>
+                  <span className="text-sm font-bold text-gray-800">
+                    {systemInfo.uptime || '0h 0m'}
+                  </span>
+                </div>
+
+                <div className="flex justify-between items-center p-3 bg-white rounded-lg border border-gray-200">
+                  <span className="text-sm font-medium text-gray-700">
+                    Backend URL
+                  </span>
+                  <span className="text-xs font-medium text-gray-600 truncate max-w-24">
+                    localhost:9449
+                  </span>
                 </div>
               </div>
             </div>
 
-            <div>
-              <h4 className="text-sm font-medium text-gray-700 mb-2">
-                Container Information
-              </h4>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Total Containers:</span>
-                  <span className="font-medium">{systemInfo.containers}</span>
+            {/* Container Information Card */}
+            <div className="bg-white/80 backdrop-blur-sm rounded-xl p-6 border border-purple-100 shadow-lg hover:shadow-xl transition-all duration-300">
+              <div className="flex items-center space-x-3 mb-4">
+                <div className="p-2 bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg">
+                  <Box className="h-5 w-5 text-white" />
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Active Alerts:</span>
-                  <span className="font-medium">{systemInfo.alerts}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Auto Refresh:</span>
-                  <span className="font-medium">
-                    {settings.autoRefresh
-                      ? 'Every ' + settings.refreshInterval + 's'
-                      : 'Disabled'}
+                <h4 className="text-lg font-semibold text-gray-800">
+                  Container Runtime
+                </h4>
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex justify-between items-center p-3 bg-white rounded-lg border border-gray-200">
+                  <span className="text-sm font-medium text-gray-700">
+                    Total Containers
                   </span>
+                  <span className="text-lg font-bold text-purple-600 bg-purple-100 px-3 py-1 rounded-full">
+                    {systemInfo.containers || 0}
+                  </span>
+                </div>
+
+                <div className="flex justify-between items-center p-3 bg-white rounded-lg border border-gray-200">
+                  <span className="text-sm font-medium text-gray-700">
+                    Active Alerts
+                  </span>
+                  <span className="text-sm font-bold text-orange-600 bg-orange-100 px-3 py-1 rounded-full">
+                    {systemInfo.alerts || 0}
+                  </span>
+                </div>
+
+                <div className="flex justify-between items-center p-3 bg-white rounded-lg border border-gray-200">
+                  <span className="text-sm font-medium text-gray-700">
+                    Users
+                  </span>
+                  <span className="text-sm font-bold text-blue-600 bg-blue-100 px-3 py-1 rounded-full">
+                    {systemInfo.users || 0}
+                  </span>
+                </div>
+
+                <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
+                  <span className="text-sm font-medium text-gray-700">
+                    Docker Status
+                  </span>
+                  <span className="text-xs font-medium text-green-600 px-2 py-1 rounded-full bg-green-100">
+                    Connected
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Application Settings Card */}
+            <div className="bg-white/80 backdrop-blur-sm rounded-xl p-6 border border-indigo-100 shadow-lg hover:shadow-xl transition-all duration-300">
+              <div className="flex items-center space-x-3 mb-4">
+                <div className="p-2 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-lg">
+                  <Cog className="h-5 w-5 text-white" />
+                </div>
+                <h4 className="text-lg font-semibold text-gray-800">
+                  App Settings
+                </h4>
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex justify-between items-center p-3 bg-white rounded-lg border border-gray-200">
+                  <span className="text-sm font-medium text-gray-700">
+                    Auto Refresh
+                  </span>
+                  <span
+                    className={`text-sm font-bold px-3 py-1 rounded-full ${
+                      settings.autoRefresh
+                        ? 'text-green-700 bg-green-100'
+                        : 'text-red-700 bg-red-100'
+                    }`}
+                  >
+                    {settings.autoRefresh ? 'Enabled' : 'Disabled'}
+                  </span>
+                </div>
+
+                <div className="flex justify-between items-center p-3 bg-white rounded-lg border border-gray-200">
+                  <span className="text-sm font-medium text-gray-700">
+                    Refresh Rate
+                  </span>
+                  <span className="text-sm font-bold text-blue-600 bg-blue-100 px-3 py-1 rounded-full">
+                    {settings.refreshInterval}s
+                  </span>
+                </div>
+
+                <div className="flex justify-between items-center p-3 bg-white rounded-lg border border-gray-200">
+                  <span className="text-sm font-medium text-gray-700">
+                    Theme
+                  </span>
+                  <span className="text-sm font-bold text-gray-800 bg-gray-100 px-3 py-1 rounded-full">
+                    {settings.theme || 'Default'}
+                  </span>
+                </div>
+
+                <div className="flex justify-between items-center p-3 bg-indigo-50 rounded-lg">
+                  <span className="text-sm font-medium text-gray-700">
+                    Data Storage
+                  </span>
+                  <span className="text-xs font-medium text-indigo-600 px-2 py-1 rounded-full bg-indigo-100">
+                    {autoRefreshActive ? 'Auto-sync' : 'Manual sync'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Stats Summary Bar */}
+          <div className="mt-6 bg-gradient-to-r from-gray-50 to-blue-50 rounded-xl p-4 border border-gray-200">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+              <div>
+                <div className="text-2xl font-bold text-blue-600">
+                  {systemInfo.containers || 0}
+                </div>
+                <div className="text-xs font-medium text-gray-600">
+                  Containers
+                </div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-green-600">
+                  {systemInfo.alerts || 0}
+                </div>
+                <div className="text-xs font-medium text-gray-600">Alerts</div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-purple-600">
+                  {systemInfo.users || 0}
+                </div>
+                <div className="text-xs font-medium text-gray-600">Users</div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-orange-600">
+                  {formatLastUpdated()}
+                </div>
+                <div className="text-xs font-medium text-gray-600">
+                  Last Update
                 </div>
               </div>
             </div>

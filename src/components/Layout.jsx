@@ -25,6 +25,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Terminal,
+  Globe,
 } from 'lucide-react';
 
 const Layout = ({ children }) => {
@@ -66,7 +67,7 @@ const Layout = ({ children }) => {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 3000);
 
-        const response = await fetch('/api/health', {
+        const response = await fetch('/admin/health', {
           method: 'GET',
           headers: { 'Content-Type': 'application/json' },
           signal: controller.signal,
@@ -125,7 +126,6 @@ const Layout = ({ children }) => {
     { name: 'Performance', href: '/performance', icon: Activity },
     { name: 'Logs', href: '/logs', icon: FileText },
     { name: 'Shell', href: '/shell', icon: Terminal },
-    { name: 'Security', href: '/security', icon: Shield },
     { name: 'Alerts', href: '/alerts', icon: Bell },
     { name: 'Notifications', href: '/notifications', icon: MessageSquare },
     { name: 'Users', href: '/users', icon: Users },

@@ -7,13 +7,52 @@ import ContainerActions from './ContainerActions';
 const ContainerList = ({ containers, loading }) => {
   const [selectedContainer, setSelectedContainer] = useState(null);
   const [loadingStates, setLoadingStates] = useState({});
+  const [containerMetrics, setContainerMetrics] = useState({});
   const navigate = useNavigate();
 
+  // Fetch metrics for running containers
+  useEffect(() => {
+    const fetchMetrics = async () => {
+      const runningContainers = containers.filter(
+        (c) =>
+          c.state === 'running' ||
+          (c.status && c.status.toLowerCase().includes('up'))
+      );
+
+      for (const container of runningContainers) {
+        try {
+          const metrics = await containerAPI.getContainerMetrics(
+            container.id,
+            container.host_id
+          );
+          setContainerMetrics((prev) => ({
+            ...prev,
+            [container.id]: metrics.data || metrics,
+          }));
+        } catch (error) {
+          console.error(
+            `Failed to fetch metrics for ${container.name}:`,
+            error
+          );
+        }
+      }
+    };
+
+    if (containers.length > 0) {
+      fetchMetrics();
+      // Refresh metrics every 30 seconds
+      const interval = setInterval(fetchMetrics, 30000);
+      return () => clearInterval(interval);
+    }
+  }, [containers]);
+
   const getStatusColor = (status) => {
-    switch (status) {
+    const statusLower = status.toLowerCase();
+    switch (statusLower) {
       case 'running':
         return 'bg-green-500';
       case 'stopped':
+      case 'exited':
         return 'bg-gray-400';
       case 'paused':
         return 'bg-yellow-500';
@@ -31,15 +70,48 @@ const ContainerList = ({ containers, loading }) => {
     if (statusLower === 'stopped') return 'Stopped';
     if (statusLower === 'paused') return 'Paused';
     if (statusLower === 'created') return 'Created';
-    if (statusLower === 'exited') return 'Exited';
+    if (statusLower === 'exited') return 'Stopped';
+
+    // Handle Docker's "Up X time" format
+    if (statusLower.includes('up')) return 'Running';
 
     return status.charAt(0).toUpperCase() + status.slice(1);
   };
 
-  const formatUptime = (startedAt, finishedAt, status) => {
+  const getContainerStatus = (container) => {
+    // Use the state field first, then fall back to status parsing
+    if (container.state) {
+      return getStatusText(container.state);
+    }
+
+    // Check if we have metrics data for this container
+    if (containerMetrics[container.id]) {
+      return 'Running';
+    }
+
+    // Fall back to container status
+    return getStatusText(container.status);
+  };
+
+  const formatUptime = (startedAt, finishedAt, status, state) => {
+    // Handle Docker's status format for stopped containers
+    if (status && status.toLowerCase().includes('exited')) {
+      // Extract time from status like "Exited (0) 24 hours ago"
+      const timeMatch = status.match(/(\d+)\s+(hours?|days?|minutes?)\s+ago/);
+      if (timeMatch) {
+        const amount = parseInt(timeMatch[1]);
+        const unit = timeMatch[2];
+        if (unit.includes('day')) return `${amount}d ago`;
+        if (unit.includes('hour')) return `${amount}h ago`;
+        if (unit.includes('minute')) return `${amount}m ago`;
+      }
+      return 'Stopped';
+    }
+
     if (!startedAt) return 'Unknown';
 
-    if (status === 'running') {
+    // Handle running containers
+    if (state === 'running' || (status && status.toLowerCase().includes('up'))) {
       const startTime = new Date(startedAt);
       const now = new Date();
       const diff = now - startTime;
@@ -64,9 +136,9 @@ const ContainerList = ({ containers, loading }) => {
       );
       const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
 
-      if (days > 0) return `Stopped ${days}d ago`;
-      if (hours > 0) return `Stopped ${hours}h ago`;
-      return `Stopped ${minutes}m ago`;
+      if (days > 0) return `${days}d ago`;
+      if (hours > 0) return `${hours}h ago`;
+      return `${minutes}m ago`;
     }
 
     return 'Unknown';
@@ -321,8 +393,10 @@ const ContainerList = ({ containers, loading }) => {
               <div className="text-sm text-gray-600">
                 <span className="font-medium text-gray-700">Port:</span>
                 <span className="text-purple-600 font-mono ml-2">
-                  {container.ports && container.ports.length > 0
-                    ? container.ports[0]
+                  {container.ports
+                    ? Array.isArray(container.ports)
+                      ? container.ports[0].split('/')[0]
+                      : container.ports.split('/')[0]
                     : 'No ports'}
                 </span>
               </div>
@@ -337,27 +411,38 @@ const ContainerList = ({ containers, loading }) => {
               <div className="text-sm text-gray-600">
                 <span className="font-medium text-gray-700">CPU:</span>
                 <span className="text-orange-600 font-mono ml-2">
-                  {(container.cpu_percent || 0).toFixed(1)}%
+                  {containerMetrics[container.id]?.cpu_percent !== undefined
+                    ? containerMetrics[container.id].cpu_percent.toFixed(1) +
+                      '%'
+                    : '0.0%'}
                 </span>
               </div>
 
               <div className="text-sm text-gray-600">
                 <span className="font-medium text-gray-700">Memory:</span>
                 <span className="text-red-600 font-mono ml-2">
-                  {(container.memory_mb || 0).toFixed(1)} MB
+                  {containerMetrics[container.id]?.memory_mb !== undefined
+                    ? containerMetrics[container.id].memory_mb.toFixed(1) +
+                      ' MB'
+                    : '0.0 MB'}
                 </span>
               </div>
 
               <div className="text-sm text-gray-600">
                 <span className="font-medium text-gray-700">
-                  {container.status === 'running' ? 'Uptime' : 'Stopped'}:
+                  {getContainerStatus(container) === 'Running'
+                    ? 'Uptime'
+                    : 'Stopped'}
+                  :
                 </span>
                 <span className="text-indigo-600 font-medium ml-2">
-                  {formatUptime(
-                    container.started_at,
-                    container.finished_at,
-                    container.status
-                  )}
+                  {containerMetrics[container.id]?.uptime ||
+                    formatUptime(
+                      container.started_at,
+                      container.finished_at,
+                      container.status,
+                      container.state
+                    )}
                 </span>
               </div>
             </div>
@@ -416,8 +501,12 @@ const ContainerList = ({ containers, loading }) => {
             {/* Status indicator */}
             <div
               className={`w-3 h-3 rounded-full ${getStatusColor(
-                container.status
-              )} ${container.status === 'running' ? 'animate-pulse' : ''}`}
+                getContainerStatus(container)
+              )} ${
+                getContainerStatus(container) === 'Running'
+                  ? 'animate-pulse'
+                  : ''
+              }`}
             ></div>
 
             {/* Container info */}
@@ -441,8 +530,10 @@ const ContainerList = ({ containers, loading }) => {
                     Port:
                   </span>
                   <span className="text-purple-600 font-mono ml-1">
-                    {container.ports && container.ports.length > 0
-                      ? container.ports[0]
+                    {container.ports
+                      ? Array.isArray(container.ports)
+                        ? container.ports[0].split('/')[0]
+                        : container.ports.split('/')[0]
                       : 'No ports'}
                   </span>
                 </span>
@@ -463,7 +554,10 @@ const ContainerList = ({ containers, loading }) => {
                     CPU:
                   </span>
                   <span className="text-orange-600 font-mono ml-1">
-                    {(container.cpu_percent || 0).toFixed(1)}%
+                    {containerMetrics[container.id]?.cpu_percent !== undefined
+                      ? containerMetrics[container.id].cpu_percent.toFixed(1) +
+                        '%'
+                      : '0.0%'}
                   </span>
                 </span>
 
@@ -472,20 +566,28 @@ const ContainerList = ({ containers, loading }) => {
                     Memory:
                   </span>
                   <span className="text-red-600 font-mono ml-1">
-                    {(container.memory_mb || 0).toFixed(1)} MB
+                    {containerMetrics[container.id]?.memory_mb !== undefined
+                      ? containerMetrics[container.id].memory_mb.toFixed(1) +
+                        ' MB'
+                      : '0.0 MB'}
                   </span>
                 </span>
 
                 <span className="flex items-center min-w-0">
                   <span className="font-medium text-gray-700 w-16 flex-shrink-0">
-                    {container.status === 'running' ? 'Uptime' : 'Stopped'}:
+                    {getContainerStatus(container) === 'Running'
+                      ? 'Uptime'
+                      : 'Stopped'}
+                    :
                   </span>
                   <span className="text-indigo-600 font-medium ml-1">
-                    {formatUptime(
-                      container.started_at,
-                      container.finished_at,
-                      container.status
-                    )}
+                    {containerMetrics[container.id]?.uptime ||
+                      formatUptime(
+                        container.started_at,
+                        container.finished_at,
+                        container.status,
+                        container.state
+                      )}
                   </span>
                 </span>
               </div>

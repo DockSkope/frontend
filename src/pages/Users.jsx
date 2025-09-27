@@ -30,6 +30,7 @@ const Users = () => {
     id: '',
     name: '',
     email: '',
+    password: '',
     role: 'user',
     permissions: {
       dashboard: true,
@@ -50,12 +51,13 @@ const Users = () => {
     try {
       setLoading(true);
       const response = await userAPI.getUsers();
-      const usersData = response.data || [];
+      // Handle new API response format: {data: [...], status: "ok", total: 1}
+      const usersData = response.data?.data || response.data || [];
 
       // Transform the data to match the expected format
       const transformedUsers = usersData.map((user) => ({
         id: user.id,
-        name: user.name,
+        name: user.username || user.name,
         email: user.email,
         role: user.role,
         status: user.status,
@@ -84,6 +86,7 @@ const Users = () => {
       id: '',
       name: '',
       email: '',
+      password: '',
       role: 'user',
       permissions: {
         dashboard: true,
@@ -142,8 +145,9 @@ const Users = () => {
     setEditingUser(user);
     setFormData({
       id: user.id,
-      name: user.name,
+      name: user.name, // This is already transformed to use username
       email: user.email,
+      password: '', // Leave password empty for editing
       role: user.role,
       status: user.status,
       permissions: { ...user.permissions },
@@ -190,8 +194,10 @@ const Users = () => {
 
   const filteredUsers = users.filter((user) => {
     const matchesSearch =
-      user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.email.toLowerCase().includes(searchTerm.toLowerCase());
+      (user.name &&
+        user.name.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (user.email &&
+        user.email.toLowerCase().includes(searchTerm.toLowerCase()));
     const matchesRole = roleFilter === 'all' || user.role === roleFilter;
     return matchesSearch && matchesRole;
   });
@@ -240,7 +246,7 @@ const Users = () => {
             setShowCreateModal(true);
           }}
           className="btn-primary flex items-center"
-      >
+        >
           <UserPlus className="h-4 w-4 mr-2" />
           Add User
         </button>
@@ -266,7 +272,7 @@ const Users = () => {
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
               className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-          >
+            >
               <option value="all">All Roles</option>
               <option value="admin">Admin</option>
               <option value="developer">Developer</option>
@@ -316,7 +322,7 @@ const Users = () => {
                   <tr
                     key={user.id}
                     className="hover:bg-gray-50"
-                >
+                  >
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
                         <div className="flex-shrink-0 h-10 w-10">
@@ -339,7 +345,7 @@ const Users = () => {
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getRoleColor(
                           user.role
                         )}`}
-                    >
+                      >
                         {user.role}
                       </span>
                     </td>
@@ -348,7 +354,7 @@ const Users = () => {
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(
                           user.status
                         )}`}
-                    >
+                      >
                         {user.status}
                       </span>
                     </td>
@@ -360,13 +366,13 @@ const Users = () => {
                         <button
                           onClick={() => handleEdit(user)}
                           className="text-primary-600 hover:text-primary-900"
-                      >
+                        >
                           <Edit className="h-4 w-4" />
                         </button>
                         <button
                           onClick={() => handleDelete(user.id)}
                           className="text-red-600 hover:text-red-900"
-                      >
+                        >
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
@@ -394,7 +400,7 @@ const Users = () => {
                   resetForm();
                 }}
                 className="text-gray-400 hover:text-gray-600"
-            >
+              >
                 ×
               </button>
             </div>
@@ -402,7 +408,7 @@ const Users = () => {
             <form
               onSubmit={handleSubmit}
               className="flex-1 overflow-y-auto p-6 space-y-4"
-          >
+            >
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -435,6 +441,22 @@ const Users = () => {
                 </div>
               </div>
 
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  value={formData.password}
+                  onChange={(e) =>
+                    setFormData({ ...formData, password: e.target.value })
+                  }
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                  required
+                  placeholder="Enter password"
+                />
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -446,7 +468,7 @@ const Users = () => {
                       setFormData({ ...formData, role: e.target.value })
                     }
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                >
+                  >
                     <option value="admin">Admin</option>
                     <option value="developer">Developer</option>
                     <option value="operator">Operator</option>
@@ -464,7 +486,7 @@ const Users = () => {
                       setFormData({ ...formData, status: e.target.value })
                     }
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                >
+                  >
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
                   </select>
@@ -481,7 +503,7 @@ const Users = () => {
                       <div
                         key={permission}
                         className="flex items-center justify-between p-3 border border-gray-200 rounded-lg"
-                    >
+                      >
                         <div>
                           <span className="text-sm font-medium text-gray-700 capitalize">
                             {permission}
@@ -512,13 +534,13 @@ const Users = () => {
                   resetForm();
                 }}
                 className="btn-secondary"
-            >
+              >
                 Cancel
               </button>
               <button
                 onClick={handleSubmit}
                 className="btn-primary"
-            >
+              >
                 {editingUser ? 'Update' : 'Create'}
               </button>
             </div>

@@ -257,7 +257,7 @@ const Performance = () => {
 
     return (
       <div
-        className={`${colors.bg} rounded-2xl p-3 md:p-4 lg:p-6 border-2 ${colors.border} shadow-lg hover:shadow-xl transition-all duration-500 min-h-[100px] md:min-h-[120px] lg:min-h-[140px] group`}
+        className={`${colors.bg} rounded-lg p-3 border ${colors.border} shadow-md hover:shadow-lg transition-all duration-300 min-h-[80px] group`}
       >
         <div className="flex flex-col h-full">
           {/* Header */}
@@ -287,13 +287,11 @@ const Performance = () => {
           {/* Value */}
           <div className="flex-1 flex flex-col justify-center">
             <div
-              className={`text-2xl md:text-3xl lg:text-4xl font-bold ${colors.accent} mb-2`}
+              className={`text-lg md:text-xl font-bold ${colors.accent} mb-1`}
             >
               {value}
             </div>
-            <p className="text-xs md:text-sm text-gray-600 font-medium">
-              {subtitle}
-            </p>
+            <p className="text-xs text-gray-600 font-medium">{subtitle}</p>
           </div>
 
           {/* Bottom accent */}
@@ -378,7 +376,7 @@ const Performance = () => {
     }
 
     return (
-      <div className="bg-gradient-to-br from-white via-gray-50 to-white rounded-2xl md:rounded-3xl p-4 md:p-6 lg:p-8 border border-gray-200 shadow-2xl hover:shadow-3xl transition-all duration-500 relative overflow-hidden">
+      <div className="bg-gradient-to-br from-white via-gray-50 to-white rounded-lg p-4 border border-gray-200 shadow-lg hover:shadow-xl transition-all duration-300 relative overflow-hidden">
         {/* Background decoration */}
         <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-100 to-purple-100 rounded-full -translate-y-16 translate-x-16 opacity-50"></div>
         <div className="absolute bottom-0 left-0 w-24 h-24 bg-gradient-to-tr from-green-100 to-blue-100 rounded-full translate-y-12 -translate-x-12 opacity-50"></div>
@@ -391,7 +389,7 @@ const Performance = () => {
                 <Icon className="h-6 w-6 md:h-7 md:w-7 lg:h-8 lg:w-8 text-white" />
               </div>
               <div>
-                <h3 className="text-xl md:text-2xl lg:text-3xl font-bold text-gray-800 mb-2">
+                <h3 className="text-lg font-bold text-gray-800 mb-2">
                   {title}
                 </h3>
                 <div className="flex items-center space-x-3">
@@ -410,7 +408,7 @@ const Performance = () => {
           </div>
 
           {/* Metrics Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4 lg:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <MetricCard
               title="CPU Usage"
               value={formatPercent(metrics.cpu?.usage_percent || 0)}
@@ -495,7 +493,7 @@ const Performance = () => {
           </div>
 
           {/* Additional Metrics Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4 lg:gap-6 mt-4 md:mt-6 lg:mt-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 mt-4">
             <MetricCard
               title="Load Average"
               value={metrics.cpu?.load_average?.[0]?.toFixed(2) || '0.00'}
@@ -628,7 +626,7 @@ const Performance = () => {
   const hasHistory = masterHistory.length > 0 || agentHistory.length > 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 p-2 md:p-4 lg:p-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 p-4">
       <div className="max-w-6xl mx-auto relative w-full">
         {/* Background decoration */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -644,16 +642,16 @@ const Performance = () => {
         </div>
 
         {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 md:gap-6 lg:gap-8 mb-8 md:mb-12 lg:mb-16">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
           <div className="flex items-center space-x-3 md:space-x-6">
             <div className="p-3 md:p-4 bg-gradient-to-br from-blue-500 via-blue-600 to-purple-600 rounded-2xl md:rounded-3xl shadow-xl">
               <Activity className="h-6 w-6 md:h-8 md:w-8 text-white" />
             </div>
             <div>
-              <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold text-gray-800 mb-1 md:mb-2">
+              <h1 className="text-xl md:text-2xl font-bold text-gray-800 mb-1">
                 Performance Metrics
               </h1>
-              <p className="text-sm md:text-base lg:text-lg text-gray-600">
+              <p className="text-sm text-gray-600">
                 {viewMode === 'single'
                   ? 'Monitor your system performance'
                   : 'Monitor all your distributed systems in one place'}
@@ -661,11 +659,11 @@ const Performance = () => {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-3 md:gap-6 flex-wrap">
+          <div className="flex flex-col sm:flex-row gap-3 flex-wrap">
             {/* View Mode Toggle */}
-            <div className="flex items-center space-x-4 bg-white/80 backdrop-blur-sm rounded-2xl p-4 border border-gray-200 shadow-lg">
+            <div className="flex items-center space-x-3 bg-white/80 backdrop-blur-sm rounded-lg p-3 border border-gray-200 shadow-md">
               <Monitor className="h-5 w-5 text-gray-600" />
-              <span className="text-sm font-semibold text-gray-700">
+              <span className="text-xs font-semibold text-gray-700">
                 Single
               </span>
               <button
@@ -681,7 +679,7 @@ const Performance = () => {
                   }`}
                 />
               </button>
-              <span className="text-sm font-semibold text-gray-700">
+              <span className="text-xs font-semibold text-gray-700">
                 Multi-Agent
               </span>
               <Layers className="h-5 w-5 text-gray-600" />
@@ -760,7 +758,7 @@ const Performance = () => {
 
         {/* System Overview Cards */}
         {hasData && (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 md:gap-8 lg:gap-12 mb-8 md:mb-12 lg:mb-20">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-6">
             {viewMode === 'single' ? (
               <>
                 <SystemOverview
@@ -806,7 +804,7 @@ const Performance = () => {
                 System Summary
               </h2>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <MetricCard
                 title="Total Agents"
                 value={multiAgentData.summary.total_agents.toString()}
@@ -850,11 +848,11 @@ const Performance = () => {
                 System Comparison
               </h2>
             </div>
-            <div className="bg-gradient-to-br from-white via-purple-50 to-white rounded-2xl md:rounded-3xl p-6 md:p-8 lg:p-10 border border-purple-200 shadow-2xl relative overflow-hidden">
+            <div className="bg-gradient-to-br from-white via-purple-50 to-white rounded-lg p-4 border border-purple-200 shadow-lg relative overflow-hidden">
               {/* Background decoration */}
               <div className="absolute top-0 right-0 w-32 h-32 md:w-40 md:h-40 bg-gradient-to-br from-purple-100 to-pink-100 rounded-full -translate-y-16 translate-x-16 md:-translate-y-20 md:translate-x-20 opacity-50"></div>
               <div className="relative z-10">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8 lg:gap-12">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   {/* Master System Comparison */}
                   {masterMetrics && (
                     <div className="space-y-6">
@@ -1004,8 +1002,8 @@ const Performance = () => {
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 lg:gap-8">
-              <div className="bg-gradient-to-br from-white to-blue-50 rounded-2xl p-4 md:p-6 lg:p-8 border-2 border-blue-100 shadow-xl hover:shadow-2xl transition-all duration-300">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="bg-gradient-to-br from-white to-blue-50 rounded-lg p-4 border border-blue-100 shadow-md hover:shadow-lg transition-all duration-300">
                 <div className="flex items-center justify-between mb-6">
                   <div className="flex items-center space-x-3">
                     <div className="p-3 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg">
@@ -1034,7 +1032,7 @@ const Performance = () => {
                 />
               </div>
 
-              <div className="bg-gradient-to-br from-white to-green-50 rounded-2xl p-4 md:p-6 lg:p-8 border-2 border-green-100 shadow-xl hover:shadow-2xl transition-all duration-300">
+              <div className="bg-gradient-to-br from-white to-green-50 rounded-lg p-4 border border-green-100 shadow-md hover:shadow-lg transition-all duration-300">
                 <div className="flex items-center justify-between mb-6">
                   <div className="flex items-center space-x-3">
                     <div className="p-3 bg-gradient-to-br from-green-500 to-green-600 rounded-xl shadow-lg">
@@ -1063,7 +1061,7 @@ const Performance = () => {
                 />
               </div>
 
-              <div className="bg-gradient-to-br from-white to-purple-50 rounded-2xl p-4 md:p-6 lg:p-8 border-2 border-purple-100 shadow-xl hover:shadow-2xl transition-all duration-300">
+              <div className="bg-gradient-to-br from-white to-purple-50 rounded-lg p-4 border border-purple-100 shadow-md hover:shadow-lg transition-all duration-300">
                 <div className="flex items-center justify-between mb-6">
                   <div className="flex items-center space-x-3">
                     <div className="p-3 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-lg">
@@ -1092,7 +1090,7 @@ const Performance = () => {
                 />
               </div>
 
-              <div className="bg-gradient-to-br from-white to-orange-50 rounded-2xl p-4 md:p-6 lg:p-8 border-2 border-orange-100 shadow-xl hover:shadow-2xl transition-all duration-300">
+              <div className="bg-gradient-to-br from-white to-orange-50 rounded-lg p-4 border border-orange-100 shadow-md hover:shadow-lg transition-all duration-300">
                 <div className="flex items-center justify-between mb-6">
                   <div className="flex items-center space-x-3">
                     <div className="p-3 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl shadow-lg">
@@ -1123,8 +1121,8 @@ const Performance = () => {
             </div>
 
             {/* Additional Charts Row */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 lg:gap-8 mt-6 md:mt-8 lg:mt-12">
-              <div className="bg-gradient-to-br from-white to-indigo-50 rounded-2xl p-4 md:p-6 lg:p-8 border-2 border-indigo-100 shadow-xl hover:shadow-2xl transition-all duration-300">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+              <div className="bg-gradient-to-br from-white to-indigo-50 rounded-lg p-4 border border-indigo-100 shadow-md hover:shadow-lg transition-all duration-300">
                 <div className="flex items-center justify-between mb-6">
                   <div className="flex items-center space-x-3">
                     <div className="p-3 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl shadow-lg">
@@ -1151,7 +1149,7 @@ const Performance = () => {
                 />
               </div>
 
-              <div className="bg-gradient-to-br from-white to-pink-50 rounded-2xl p-4 md:p-6 lg:p-8 border-2 border-pink-100 shadow-xl hover:shadow-2xl transition-all duration-300">
+              <div className="bg-gradient-to-br from-white to-pink-50 rounded-lg p-4 border border-pink-100 shadow-md hover:shadow-lg transition-all duration-300">
                 <div className="flex items-center justify-between mb-6">
                   <div className="flex items-center space-x-3">
                     <div className="p-3 bg-gradient-to-br from-pink-500 to-pink-600 rounded-xl shadow-lg">
@@ -1194,7 +1192,7 @@ const Performance = () => {
             </div>
 
             {/* Statistical Analysis and Correlation Matrix */}
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 md:gap-6 lg:gap-8">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
               <StatisticalAnalysis
                 data={masterHistory}
                 metric="cpu"
@@ -1203,7 +1201,7 @@ const Performance = () => {
             </div>
 
             {/* Heatmap and Capacity Utilization */}
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 md:gap-6 lg:gap-8">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
               <ResourceHeatmap
                 data={masterHistory}
                 metric="cpu"
@@ -1212,7 +1210,7 @@ const Performance = () => {
             </div>
 
             {/* Additional Analytics Row */}
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 md:gap-6 lg:gap-8">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
               <StatisticalAnalysis
                 data={masterHistory}
                 metric="memory"
@@ -1224,7 +1222,7 @@ const Performance = () => {
             </div>
           </div>
         ) : (
-          <div className="bg-white rounded-2xl p-8 border border-gray-200 shadow-lg">
+          <div className="bg-white rounded-lg p-4 border border-gray-200 shadow-md">
             <div className="text-center">
               <div className="mb-4 flex justify-center">
                 <TrendingUp className="h-12 w-12 text-gray-400" />

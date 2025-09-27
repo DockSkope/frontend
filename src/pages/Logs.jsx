@@ -216,8 +216,11 @@ const Logs = () => {
       setIsStreaming(false);
 
       // Only show error if it wasn't a normal closure
-      if (event.code !== 1000) {
+      if (event.code !== 1000 && event.code !== 1001) {
         setError('WebSocket connection lost. Please try reconnecting.');
+      } else {
+        // Clear any previous connection errors on normal closure
+        setError(null);
       }
     };
 
